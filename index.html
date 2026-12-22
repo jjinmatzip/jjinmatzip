@@ -15,7 +15,7 @@
 <meta name="apple-mobile-web-app-title" content="찐맛집">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="stylesheet" href="./vendor/leaflet.css?v=1.9.4">
-<link rel="stylesheet" href="./styles.css?v=3">
+<link rel="stylesheet" href="./styles.css?v=4">
 <script>
   /* 첫 페인트 전에 테마 적용 (깜빡임 방지) */
   (function () {
@@ -29,10 +29,10 @@
     if (m) m.setAttribute('content', t === 'dark' ? '#12100E' : '#FBF6EE');
   })();
 </script>
-<script src="./i18n.js?v=3" defer></script>
-<script src="./data.js?v=3" defer></script>
+<script src="./i18n.js?v=4" defer></script>
+<script src="./data.js?v=4" defer></script>
 <script src="./vendor/leaflet.js?v=1.9.4" defer></script>
-<script src="./app.js?v=3" defer></script>
+<script src="./app.js?v=4" defer></script>
 </head>
 <body>
 
@@ -230,6 +230,22 @@
   </header>
 
   <form class="sheet-form" id="reviewForm" novalidate autocomplete="off">
+    <div class="field os-field">
+      <label class="flabel" for="fSearch" data-i18n="searchPlaceLabel">가게 검색 (자동 입력)</label>
+      <div class="os-search-row">
+        <input class="inp" id="fSearch" type="search" inputmode="search" enterkeyhint="search" maxlength="80"
+               autocomplete="off" spellcheck="false" placeholder="가게 이름으로 검색 (예: 우츄진라멘 송내역점)"
+               data-i18n-ph="searchPlacePh" aria-describedby="fSearchHint fSearchStatus">
+        <button class="btn-sm os-search-btn" id="fSearchBtn" type="button">
+          <svg class="glyph" aria-hidden="true"><use href="#i-search"></use></svg><span data-i18n="searchPlaceBtn">검색</span>
+        </button>
+      </div>
+      <p class="fhint" id="fSearchHint" data-i18n="searchPlaceHint">OpenStreetMap에서 가게 이름·주소·좌표·영업시간을 찾아 자동으로 채워 드려요. 없으면 직접 입력하면 돼요.</p>
+      <p class="os-status" id="fSearchStatus" aria-live="polite" hidden></p>
+      <ul class="os-results" id="fSearchResults" aria-label="검색 결과" hidden></ul>
+      <p class="fhint os-note" id="fSearchNote" hidden></p>
+    </div>
+
     <div class="field">
       <label class="flabel" for="fName" data-i18n="fieldName">가게 이름</label>
       <input class="inp" id="fName" type="text" maxlength="40" required
@@ -238,9 +254,21 @@
     </div>
 
     <div class="field">
+      <label class="flabel" for="fAddr" data-i18n="fieldAddress">주소</label>
+      <input class="inp" id="fAddr" type="text" maxlength="120"
+             placeholder="도로명 또는 지번 주소" data-i18n-ph="fieldAddressPh">
+    </div>
+
+    <div class="field">
       <label class="flabel" for="fRegion" data-i18n="fieldRegion">지역</label>
       <input class="inp" id="fRegion" type="text" maxlength="30"
              placeholder="예: 부천 송내역" data-i18n-ph="fieldRegionPh">
+    </div>
+
+    <div class="field">
+      <label class="flabel" for="fHours" data-i18n="fieldHours">영업시간 (선택)</label>
+      <input class="inp" id="fHours" type="text" maxlength="80"
+             placeholder="예: 매일 11:00–21:00" data-i18n-ph="fieldHoursPh">
     </div>
 
     <fieldset class="field coord-field">
@@ -271,8 +299,29 @@
     </fieldset>
 
     <fieldset class="field score-field">
-      <legend class="flabel" data-i18n="scoreLegend">3축 점수</legend>
+      <legend class="flabel"><span data-i18n="scoreLegend">3축 점수</span><span class="req-badge" data-i18n="requiredBadge">필수</span></legend>
       <div id="scoreGroups"></div>
+      <p class="ferr" id="errScore" data-i18n="errScore" hidden>맛·서비스·위생 점수를 모두 선택해 주세요.</p>
+    </fieldset>
+
+    <fieldset class="field photo-field" id="photoField">
+      <legend class="flabel"><span data-i18n="fieldPhotos">사진 (필수)</span><span class="req-badge" data-i18n="requiredBadge">필수</span></legend>
+      <p class="fhint" data-i18n="fieldPhotosHint">최소 1장 넣어 주세요. 최대 3장까지, 자동으로 최대 960px로 줄여 저장해요.</p>
+      <div class="photo-add-row">
+        <label class="photo-add-btn" for="fPhotos">
+          <svg class="glyph" aria-hidden="true"><use href="#i-plus"></use></svg><span data-i18n="photoAddBtn">사진 추가</span>
+        </label>
+        <input class="sr-only" id="fPhotos" type="file" accept="image/*" multiple aria-describedby="errPhoto">
+        <span class="photo-count" id="photoCount" aria-live="polite">0 / 3장</span>
+      </div>
+      <ul class="photo-previews" id="photoPreviews" hidden></ul>
+      <p class="ferr" id="errPhoto" data-i18n="errPhoto" hidden>사진을 최소 1장 추가해 주세요.</p>
+    </fieldset>
+
+    <fieldset class="field tag-field">
+      <legend class="flabel" data-i18n="fieldTags">키워드 태그 (선택)</legend>
+      <p class="fhint" data-i18n="fieldTagsHint">느낌에 맞는 태그를 누르면 자연스러운 문장으로 다듬어 드려요.</p>
+      <div class="tag-chips" id="tagChips" role="group" aria-label="키워드 태그" data-i18n-aria="fieldTags"></div>
     </fieldset>
 
     <div class="field">
@@ -283,6 +332,12 @@
       <textarea class="inp" id="fMemo" rows="3" maxlength="120" required
                 placeholder="맛·서비스·위생을 한 줄로 솔직하게" data-i18n-ph="fieldMemoPh" aria-describedby="errMemo"></textarea>
       <p class="ferr" id="errMemo" data-i18n="errMemo" hidden>한 줄 메모를 적어 주세요.</p>
+      <div class="memo-tools">
+        <button type="button" class="btn-sm memo-ai" id="fAutoWrite">
+          <svg class="glyph" aria-hidden="true"><use href="#i-note"></use></svg><span data-i18n="autoWriteBtn">태그로 문장 자동 완성</span>
+        </button>
+        <button type="button" class="btn-sm btn-plain" id="fPromptCopy" data-i18n="autoWritePromptBtn">AI 프롬프트 복사</button>
+      </div>
     </div>
 
     <button class="btn-primary" id="saveReview" type="submit" data-i18n="save">저장하기</button>

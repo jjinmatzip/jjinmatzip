@@ -2,15 +2,16 @@
    상대 경로만 사용 → GitHub Pages 하위 경로(/repo/) 배포에서도 그대로 동작.
    캐시 버전을 올리면 activate 단계에서 이전 캐시를 자동 삭제한다.
    v2: Leaflet 로컬 vendor/ 를 셸 캐시에 포함 · 지도 타일은 외부 출처 패스스루 ·
-       루프 움짤(.mp4)은 선캐시하지 않고 패스스루(설치 속도 보호). */
-var CACHE_VERSION = 'jjinmatjip-shell-v3';
+       루프 움짤(.mp4)은 선캐시하지 않고 패스스루(설치 속도 보호).
+   v4: 무워터마크 대표사진 · 사진 업로드 필수 · 3축 별점 필수 · 태그 간편 리뷰 · OSM 검색. */
+var CACHE_VERSION = 'jjinmatjip-shell-v4';
 var SHELL_FILES = [
   './',
   './index.html',
-  './styles.css?v=3',
-  './app.js?v=3',
-  './data.js?v=3',
-  './i18n.js?v=3',
+  './styles.css?v=4',
+  './app.js?v=4',
+  './data.js?v=4',
+  './i18n.js?v=4',
   './manifest.json',
   './vendor/leaflet.css?v=1.9.4',
   './vendor/leaflet.js?v=1.9.4',

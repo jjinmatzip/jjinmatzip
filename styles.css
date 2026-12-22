@@ -809,3 +809,108 @@ html[data-theme="dark"] .map-canvas .leaflet-tile-pane { filter: invert(0.92) hu
    오마카세만 살짝 강조색(기존 --key 토큰) — 3축 색(주황·청록·올리브)과 겹치지 않게. */
 .meta-cat[data-cat="omakase"],
 .jj-pop-meta[data-cat="omakase"] { background: var(--key-soft); color: var(--key); }
+
+/* ==========================================================================
+   찐맛집 PWA — styles.css v4 추가분
+   (가게 검색(OSM) · 3축 별점 필수 · 사진 업로드 필수 · 키워드 태그 간편 리뷰)
+   기존 변수(--card, --line, --fill, --quiet, --faint, --key, --key-soft,
+   --charcoal, --on-charcoal, --danger)만 사용 — 라이트/다크 자동 대응.
+   ========================================================================== */
+
+/* ---------- [v4-1] 가게 검색 (OpenStreetMap Nominatim) ---------- */
+.os-field { gap: 8px; }
+.os-search-row { display: flex; align-items: stretch; gap: 8px; min-width: 0; }
+.os-search-row .inp { flex: 1 1 auto; min-width: 0; }
+.os-search-btn {
+  flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+  height: 48px; padding: 0 14px; border-radius: 13px;
+  background: var(--charcoal); color: var(--on-charcoal); font-size: 13.5px;
+}
+.os-search-btn .glyph { width: 16px; height: 16px; }
+.os-search-btn:active { transform: scale(.97); }
+.os-search-btn:disabled { opacity: .55; cursor: default; }
+.os-status { font-size: 12.5px; font-weight: 700; line-height: 1.45; color: var(--quiet); }
+.os-note { font-weight: 700; color: var(--key); }
+.os-results { display: flex; flex-direction: column; gap: 6px; margin-top: 2px; }
+.os-result {
+  width: 100%; text-align: left; display: flex; flex-direction: column; gap: 2px; padding: 10px 12px;
+  border-radius: 13px; border: 1.5px solid var(--line); background: var(--card); color: var(--text);
+  cursor: pointer; transition: border-color .15s ease, background-color .15s ease;
+}
+.os-result:hover { border-color: var(--key); }
+.os-result:active { transform: scale(.995); }
+.os-res-name { font-size: 14px; font-weight: 800; line-height: 1.35; overflow-wrap: anywhere; }
+.os-res-addr { font-size: 12px; line-height: 1.45; color: var(--quiet); overflow-wrap: anywhere; }
+.os-res-meta { font-size: 11.5px; line-height: 1.45; font-weight: 700; color: var(--key); overflow-wrap: anywhere; }
+
+/* ---------- [v4-2] 필수 표시 · 3축 점수 미선택 ---------- */
+.req-badge {
+  display: inline-flex; align-items: center; height: 18px; margin-left: 6px; padding: 0 7px;
+  border-radius: 999px; background: var(--key-soft); color: var(--key);
+  font-size: 10.5px; font-weight: 800; letter-spacing: 0; vertical-align: 1px;
+}
+.score-axis.is-unset .score-out { color: var(--faint); font-weight: 700; }
+.score-axis.is-unset .score-btns button { border-style: dashed; }
+.score-axis.is-error { box-shadow: inset 0 0 0 1.5px var(--danger); }
+.score-axis.is-error .score-out { color: var(--danger); }
+.score-btns:focus-visible { outline: 2.5px solid var(--focus); outline-offset: 2px; border-radius: 11px; }
+#errScore { margin-top: 6px; }
+
+/* ---------- [v4-3] 사진 업로드 (필수 · 최대 3장) ---------- */
+.photo-field { gap: 8px; }
+.photo-add-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.photo-add-btn {
+  display: inline-flex; align-items: center; gap: 6px; height: 44px; padding: 0 15px; border-radius: 999px;
+  border: 1.5px dashed var(--line-strong); background: var(--card); color: var(--text);
+  font-size: 13px; font-weight: 800; cursor: pointer;
+}
+.photo-add-btn .glyph { width: 17px; height: 17px; color: var(--key); }
+.photo-add-btn:active { transform: scale(.97); }
+.photo-count { font-size: 12px; font-weight: 800; color: var(--quiet); font-variant-numeric: tabular-nums; }
+.photo-count.is-empty { color: var(--faint); }
+.photo-previews { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.photo-preview {
+  position: relative; aspect-ratio: 4 / 3; border-radius: 13px; overflow: hidden;
+  background: var(--fill); border: 1px solid var(--line);
+}
+.photo-preview img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.photo-del {
+  position: absolute; top: 5px; right: 5px; width: 28px; height: 28px; border: 0; border-radius: 999px;
+  display: grid; place-items: center; background: rgba(20, 14, 8, .72); color: #FFF7ED; cursor: pointer;
+}
+.photo-del .glyph { width: 15px; height: 15px; }
+.photo-field.is-error .photo-add-btn { border-color: var(--danger); }
+
+/* ---------- [v4-4] 키워드 태그 + 간편 자동 완성 ---------- */
+.tag-field { gap: 8px; }
+.tag-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.tag-chip {
+  min-height: 36px; padding: 0 12px; border-radius: 999px; border: 1.5px solid var(--line);
+  background: var(--card); color: var(--text); font-size: 12.5px; font-weight: 700;
+  cursor: pointer; white-space: nowrap;
+  transition: background-color .15s ease, color .15s ease, border-color .15s ease;
+}
+.tag-chip:active { transform: scale(.96); }
+.tag-chip[aria-pressed="true"] { background: var(--key-soft); border-color: var(--key); color: var(--key); font-weight: 800; }
+.memo-tools { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 2px; }
+.memo-tools .btn-sm {
+  display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+  white-space: normal; height: auto; min-height: 40px; padding: 8px 12px; line-height: 1.3; text-align: left;
+}
+.memo-tools .glyph { width: 15px; height: 15px; }
+.memo-ai { background: var(--key-soft); color: var(--key); }
+.memo-ai:active { transform: scale(.97); }
+
+/* ---------- [v4-5] 저장된 리뷰 사진(카드 리뷰 목록 · 내 기록) ---------- */
+.review-photos { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.review-photos li {
+  width: 74px; height: 56px; border-radius: 10px; overflow: hidden;
+  background: var(--card); border: 1px solid var(--line);
+}
+.review-photos img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.mylog-photos { display: flex; gap: 6px; margin-top: 8px; }
+.mylog-photos li {
+  width: 62px; height: 48px; border-radius: 10px; overflow: hidden;
+  background: var(--fill); border: 1px solid var(--line);
+}
+.mylog-photos img { width: 100%; height: 100%; object-fit: cover; display: block; }

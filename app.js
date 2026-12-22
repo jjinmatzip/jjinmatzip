@@ -6,6 +6,8 @@
    - 대표사진(로컬 WebP) · 우츄진라멘 무음 루프 움짤(MP4, 자동재생·모션 최소화 시 정지사진 폴백)
    - 좋아요 ♥ · 짧은 댓글(작성/삭제, 인라인 확인) · 리뷰 쓰기 · 검색/필터/정렬
    - 5개국어 UI · 라이트/다크 · localStorage 저장
+   - v4: OSM(Nominatim) 가게 검색 → 주소·좌표·영업시간 자동 입력 · 3축 별점 필수
+         · 사진 업로드 필수(최대 3장, 960px 자동 리사이즈) · 키워드 태그 → 문장 자동 완성
    ========================================================================== */
 (function () {
   'use strict';
@@ -29,6 +31,29 @@
   var LOCALE_TAGS = { ko: 'ko-KR', en: 'en-US', ja: 'ja-JP', 'zh-TW': 'zh-Hant-TW', de: 'de-DE' };
   var SORTS = [['latest', 'sortLatest'], ['taste', 'sortTaste'], ['service', 'sortService'], ['hygiene', 'sortHygiene'], ['balance', 'sortBalance']];
   var SEARCH_DEBOUNCE_MS = 250;
+
+  /* v4: 사진 업로드(필수) · 3축 별점(필수) · 키워드 태그 간편 리뷰 · OSM 가게 검색 */
+  var PHOTO_MAX = 3;
+  var PHOTO_MAX_DIM = 960;
+  var PHOTO_QUALITY = 0.8;
+  var NOMINATIM_URL = 'https://nominatim.openstreetmap.org/search';
+  var OSM_ACCEPT_LANG = { ko: 'ko,en', en: 'en,ko', ja: 'ja,ko', 'zh-TW': 'zh-TW,ko', de: 'de,ko' };
+  var TAG_DEFS = [
+    ['tagRichBroth', 'taste'], ['tagChewyNoodle', 'taste'], ['tagWellSeasoned', 'taste'],
+    ['tagGenerous', 'taste'], ['tagSpicy', 'taste'], ['tagSmoky', 'taste'], ['tagTenderMeat', 'taste'],
+    ['tagFriendly', 'service'], ['tagFastService', 'service'], ['tagSelfServe', 'service'],
+    ['tagClean', 'hygiene'], ['tagCleanRestroom', 'hygiene'],
+    ['tagWaiting', 'other'], ['tagValue', 'other'], ['tagRevisit', 'other']
+  ];
+  /* OSM cuisine/type 토큰 → 찐맛집 카테고리(가능 시). 앞의 규칙부터 먼저 맞는다. */
+  var OSM_CAT_RULES = [
+    ['japanese', ['japanese', 'ramen', 'sushi', 'udon', 'soba', 'izakaya', 'yakitori', 'tempura', 'donburi', 'tonkatsu', 'katsu', 'curry']],
+    ['chinese', ['chinese', 'dim_sum', 'dumpling', 'hot_pot', 'sichuan', 'cantonese']],
+    ['western', ['italian', 'pizza', 'pasta', 'french', 'steak', 'burger', 'hamburger', 'american', 'mexican', 'western', 'european', 'spanish', 'brunch', 'bistro']],
+    ['cafe', ['coffee', 'cafe', 'dessert', 'bakery', 'tea', 'ice_cream', 'juice', 'chocolate']],
+    ['bunsik', ['fast_food', 'street_food', 'snack', 'tteokbokki', 'bunsik', 'hot_dog', 'kebab', 'sandwich', 'fried_chicken']],
+    ['korean', ['korean', 'bbq', 'barbecue', 'soup', 'gukbap', 'bibimbap', 'galbi', 'naengmyeon', 'seolleongtang', 'samgyeopsal', 'jokbal', 'bossam', 'sundae']]
+  ];
 
   /* 대표사진(로컬 WebP · 4:3 · 최대 800px) — 시드 4곳 실제 촬영 사진만 */
   var COVERS = {
@@ -62,7 +87,7 @@
     pendingTimer: null,
     sheetOpen: false,
     lastFocus: null,
-    form: { category: 'korean', scores: { taste: 3, service: 3, hygiene: 3 } },
+    form: { category: 'korean', scores: { taste: null, service: null, hygiene: null }, tags: [], photos: [] },
     view: 'list',
     mapReady: false,
     mapError: false,
@@ -78,7 +103,8 @@
     pickCenter: null,
     draft: null,
     mediaObservers: [],
-    searchTimer: null
+    searchTimer: null,
+    reviewSearch: { loading: false, controller: null, timer: null, lastAt: 0, results: [] }
   };
 
   var els = {};
@@ -89,7 +115,7 @@
     try { return localStorage.getItem(key); } catch (e) { return null; }
   }
   function writeRaw(key, value) {
-    try { localStorage.setItem(key, value); } catch (e) { /* 무시 (사생활 모드 등) */ }
+    try { localStorage.setItem(key, value); return true; } catch (e) { return false; /* 용량 초과·사생활 모드 */ }
   }
   function readJSON(key, fallback) {
     var raw = readRaw(key);
@@ -100,7 +126,7 @@
     } catch (e) { return fallback; }
   }
   function writeJSON(key, val) {
-    try { writeRaw(key, JSON.stringify(val)); } catch (e) { /* 무시 */ }
+    try { return writeRaw(key, JSON.stringify(val)); } catch (e) { return false; }
   }
 
   /* ------------------------------ helpers ------------------------------ */
@@ -364,7 +390,21 @@
   }
 
   /* ------------------------------ 대표사진 / 루프 움짤 ------------------------------ */
-  function coverOf(place) { return (place && COVERS[place.id]) || ''; }
+  /* 시드 4곳은 기존 대표사진 유지. 내가 만든 가게는 가장 최근 리뷰 사진을 대표사진으로. */
+  function coverOf(place) {
+    if (place && COVERS[place.id]) return COVERS[place.id];
+    var rs = (place && place.reviews) || [];
+    for (var i = rs.length - 1; i >= 0; i--) {
+      if (rs[i] && rs[i].photos && rs[i].photos.length) return rs[i].photos[0];
+    }
+    return '';
+  }
+  function reviewPhotosHTML(r, cls) {
+    if (!r || !r.photos || !r.photos.length) return '';
+    return '<ul class="' + cls + '">' + r.photos.map(function (src, i) {
+      return '<li><img src="' + esc(src) + '" alt="' + esc(t('reviewPhotosAria', { n: i + 1 })) + '" loading="lazy" decoding="async"></li>';
+    }).join('') + '</ul>';
+  }
 
   function mediaHTML(place) {
     var cover = coverOf(place);
@@ -701,10 +741,11 @@
 
   function readDraft() {
     return {
-      name: els.fName.value, region: els.fRegion.value, memo: els.fMemo.value,
-      lat: els.fLat.value, lng: els.fLng.value,
+      name: els.fName.value, address: els.fAddr.value, region: els.fRegion.value, hours: els.fHours.value,
+      memo: els.fMemo.value, lat: els.fLat.value, lng: els.fLng.value,
       category: state.form.category,
-      scores: { taste: state.form.scores.taste, service: state.form.scores.service, hygiene: state.form.scores.hygiene }
+      scores: { taste: state.form.scores.taste, service: state.form.scores.service, hygiene: state.form.scores.hygiene },
+      tags: (state.form.tags || []).slice(), photos: (state.form.photos || []).slice()
     };
   }
   function startPick() {
@@ -824,6 +865,7 @@
       (chips ? '<div class="place-meta">' + chips + '</div>' : '') +
       '<div class="mini-scores mylog-scores">' + myLogScoresHTML(r) + '</div>' +
       '<p class="mylog-memo">' + esc(loc(r.memo)) + '</p>' +
+      reviewPhotosHTML(r, 'mylog-photos') +
       (openBtn ? '<div class="mylog-actions">' + openBtn + '</div>' : '') +
     '</li>';
   }
@@ -944,7 +986,7 @@
       }).join('');
       return '<li class="review-item">' +
         '<div class="review-meta"><span>' + esc(metaLine) + '</span><span class="mini-scores">' + mini + '</span></div>' +
-        '<p class="review-memo">' + esc(loc(r.memo)) + '</p></li>';
+        '<p class="review-memo">' + esc(loc(r.memo)) + '</p>' + reviewPhotosHTML(r, 'review-photos') + '</li>';
     }).join('');
 
     return '<article class="card" data-card="' + esc(place.id) + '">' +
@@ -1047,9 +1089,42 @@
     if (els.myLogBtn) els.myLogBtn.setAttribute('aria-label', t('myLogAria', { n: state.userReviews.length }));
     renderSheetControls();
     updateMemoCount();
+    if (els.fSearchResults && state.reviewSearch.results.length) renderReviewSearchResults();
   }
 
   /* ------------------------------ sheet form ------------------------------ */
+  function syncCategoryPick() {
+    if (!els.catPick) return;
+    var opts = els.catPick.querySelectorAll('button[data-cat-opt]');
+    for (var i = 0; i < opts.length; i++) {
+      opts[i].setAttribute('aria-checked', opts[i].getAttribute('data-cat-opt') === state.form.category ? 'true' : 'false');
+    }
+  }
+  function missingScoreAxes() {
+    var out = [];
+    ['taste', 'service', 'hygiene'].forEach(function (ax) {
+      var v = state.form.scores[ax];
+      if (v == null || !isFinite(Number(v)) || Number(v) < 1 || Number(v) > 5) out.push(ax);
+    });
+    return out;
+  }
+  function markScoreErrors(missing) {
+    var axes = els.scoreGroups ? els.scoreGroups.querySelectorAll('.score-axis') : [];
+    for (var i = 0; i < axes.length; i++) {
+      var ax = axes[i].getAttribute('data-axis');
+      if (missing.indexOf(ax) !== -1) axes[i].classList.add('is-error');
+      else axes[i].classList.remove('is-error');
+    }
+  }
+  function clearScoreErr() {
+    if (els.errScore) els.errScore.hidden = true;
+    markScoreErrors([]);
+  }
+  function clearPhotoErr() {
+    if (els.errPhoto) els.errPhoto.hidden = true;
+    if (els.photoField) els.photoField.classList.remove('is-error');
+  }
+
   function renderSheetControls() {
     els.catPick.innerHTML = CATS.map(function (c) {
       return '<button type="button" role="radio" class="cat-opt" data-cat-opt="' + c + '" aria-checked="' + (state.form.category === c ? 'true' : 'false') + '">' + esc(catLabel(c)) + '</button>';
@@ -1058,30 +1133,427 @@
     var axes = [['taste', 'axisTaste'], ['service', 'axisService'], ['hygiene', 'axisHygiene']];
     els.scoreGroups.innerHTML = axes.map(function (a) {
       var val = state.form.scores[a[0]];
+      var has = (val != null && isFinite(Number(val)));
       var btns = [1, 2, 3, 4, 5].map(function (v) {
-        return '<button type="button" role="radio" data-v="' + v + '" aria-checked="' + (val === v ? 'true' : 'false') + '" aria-label="' +
+        return '<button type="button" role="radio" data-v="' + v + '" aria-checked="' + (has && Number(val) === v ? 'true' : 'false') + '" aria-label="' +
           esc(t(a[1]) + ' ' + t('scoreUnit', { v: v })) + '">' + v + '</button>';
       }).join('');
-      return '<div class="score-axis" data-axis="' + a[0] + '">' +
+      return '<div class="score-axis' + (has ? '' : ' is-unset') + '" data-axis="' + a[0] + '">' +
         '<div class="score-head"><span class="score-name"><i></i><span>' + esc(t(a[1])) + '</span></span>' +
-        '<output class="score-out" data-out="' + a[0] + '">' + esc(t('scoreUnit', { v: val })) + '</output></div>' +
-        '<div class="score-btns" role="radiogroup" aria-label="' + esc(t(a[1])) + '" data-score-group="' + a[0] + '">' + btns + '</div>' +
+        '<output class="score-out' + (has ? '' : ' is-unset') + '" data-out="' + a[0] + '">' + esc(has ? t('scoreUnit', { v: val }) : t('scoreUnset')) + '</output></div>' +
+        '<div class="score-btns" role="radiogroup" aria-required="true" aria-label="' + esc(t(a[1])) + '" tabindex="-1" data-score-group="' + a[0] + '">' + btns + '</div>' +
       '</div>';
     }).join('');
+    renderTagChips();
+    renderPhotoPreviews();
+  }
+  function renderTagChips() {
+    if (!els.tagChips) return;
+    els.tagChips.innerHTML = TAG_DEFS.map(function (d) {
+      var on = state.form.tags.indexOf(d[0]) !== -1;
+      return '<button type="button" class="tag-chip" data-tag="' + d[0] + '" aria-pressed="' + (on ? 'true' : 'false') + '">' + esc(t(d[0])) + '</button>';
+    }).join('');
+  }
+  function renderPhotoPreviews() {
+    var photos = state.form.photos || [];
+    if (els.photoPreviews) {
+      els.photoPreviews.innerHTML = photos.map(function (src, i) {
+        return '<li class="photo-preview"><img src="' + esc(src) + '" alt="' + esc(t('photosLabel') + ' ' + (i + 1)) + '">' +
+          '<button type="button" class="photo-del" data-photo-del="' + i + '" aria-label="' + esc(t('photoRemoveAria', { n: i + 1 })) + '">' + icon('x') + '</button></li>';
+      }).join('');
+      els.photoPreviews.hidden = photos.length === 0;
+    }
+    if (els.photoCount) {
+      els.photoCount.textContent = t('photoCount', { n: photos.length, max: PHOTO_MAX });
+      if (photos.length) els.photoCount.classList.remove('is-empty');
+      else els.photoCount.classList.add('is-empty');
+    }
+    if (photos.length) clearPhotoErr();
   }
   function updateMemoCount() {
     if (!els.memoCount || !els.fMemo) return;
     els.memoCount.textContent = t('fieldMemoCount', { n: els.fMemo.value.length });
   }
+
+  /* ------------------------------ 사진 업로드 (필수 · 최대 3장 · 960px 자동 리사이즈) ------------------------------ */
+  function compressImage(file) {
+    return new Promise(function (resolve, reject) {
+      if (!file || !/^image\//i.test(file.type || '')) { reject(new Error('type')); return; }
+      var url;
+      try { url = URL.createObjectURL(file); } catch (e) { reject(new Error('read')); return; }
+      var img = new Image();
+      img.onload = function () {
+        try {
+          var w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
+          URL.revokeObjectURL(url);
+          if (!w || !h) { reject(new Error('read')); return; }
+          var scale = Math.min(1, PHOTO_MAX_DIM / Math.max(w, h));
+          var cw = Math.max(1, Math.round(w * scale)), ch = Math.max(1, Math.round(h * scale));
+          var canvas = document.createElement('canvas');
+          canvas.width = cw; canvas.height = ch;
+          var ctx = canvas.getContext('2d');
+          if (!ctx) { reject(new Error('read')); return; }
+          ctx.fillStyle = '#FFFFFF';
+          ctx.fillRect(0, 0, cw, ch);
+          ctx.drawImage(img, 0, 0, cw, ch);
+          var data = canvas.toDataURL('image/webp', PHOTO_QUALITY);
+          if (!/^data:image\/webp/.test(data)) data = canvas.toDataURL('image/jpeg', PHOTO_QUALITY);
+          if (!/^data:image\//.test(data)) { reject(new Error('read')); return; }
+          resolve(data);
+        } catch (e2) { reject(e2); }
+      };
+      img.onerror = function () { try { URL.revokeObjectURL(url); } catch (e) {} reject(new Error('read')); };
+      img.src = url;
+    });
+  }
+  function handlePhotoFiles(fileList) {
+    if (!fileList || !fileList.length) return;
+    var arr = [];
+    for (var i = 0; i < fileList.length; i++) arr.push(fileList[i]);
+    var badType = false, readFail = false, overflow = false;
+    var chain = Promise.resolve();
+    arr.forEach(function (file) {
+      chain = chain.then(function () {
+        if (!file || !/^image\//i.test(file.type || '')) { badType = true; return null; }
+        if (state.form.photos.length >= PHOTO_MAX) { overflow = true; return null; }
+        return compressImage(file).then(function (dataUrl) {
+          if (state.form.photos.length >= PHOTO_MAX) { overflow = true; return; }
+          state.form.photos.push(dataUrl);
+          renderPhotoPreviews();
+        }).catch(function () { readFail = true; });
+      });
+    });
+    chain.then(function () {
+      if (badType) showToast(t('photoBadType'));
+      else if (readFail) showToast(t('photoReadFail'));
+      else if (overflow) showToast(t('photoTooMany', { max: PHOTO_MAX }));
+      if (els.fPhotos) els.fPhotos.value = '';
+    });
+  }
+  function removePhoto(idx) {
+    if (!state.form.photos || idx < 0 || idx >= state.form.photos.length) return;
+    state.form.photos.splice(idx, 1);
+    renderPhotoPreviews();
+  }
+
+  /* ------------------------------ 키워드 태그 → 자연스러운 문장 자동 완성 ------------------------------ */
+  function joinTagPhrases(tags) {
+    var groups = { taste: [], service: [], hygiene: [], other: [] };
+    TAG_DEFS.forEach(function (d) {
+      if (tags.indexOf(d[0]) === -1) return;
+      groups[d[1]].push(t('tagPhrase' + d[0].slice(3)));
+    });
+    var sep = t('autoListSep');
+    var end = t('autoSentenceEnd');
+    var parts = [];
+    ['taste', 'service', 'hygiene', 'other'].forEach(function (g) {
+      var list = groups[g].slice();
+      if (!list.length) return;
+      if (state.locale === 'en' || state.locale === 'de') {
+        list = list.map(function (s, i) {
+          if (i === 0) return s;
+          if (state.locale === 'en' && /^I(\b|')/.test(s)) return s;
+          return s.charAt(0).toLowerCase() + s.slice(1);
+        });
+      }
+      parts.push(list.join(sep) + end);
+    });
+    var groupSep = (state.locale === 'ja' || state.locale === 'zh-TW') ? '' : ' ';
+    return parts.join(groupSep);
+  }
+  function autoWriteMemo() {
+    var memo = els.fMemo ? els.fMemo.value.trim() : '';
+    var fromTags = joinTagPhrases(state.form.tags || []);
+    if (!fromTags && !memo) {
+      showToast(t('autoWriteEmpty'));
+      if (els.fMemo) els.fMemo.focus();
+      return;
+    }
+    var end = t('autoSentenceEnd');
+    var out;
+    if (fromTags) {
+      if (memo) out = memo.replace(/[\s.,。、!?~]+$/, '') + end + ' ' + fromTags;
+      else out = fromTags;
+    } else {
+      out = memo;
+      if (!/[.!?。]$/.test(out)) out += end;
+    }
+    if (out.length > 120) out = out.slice(0, 119).replace(/[\s,。、]+$/, '') + '…';
+    els.fMemo.value = out;
+    els.errMemo.hidden = true;
+    els.fMemo.removeAttribute('aria-invalid');
+    updateMemoCount();
+    showToast(t('autoWriteDone'));
+  }
+  function buildPromptText() {
+    var none = t('autoWritePromptNone');
+    var name = (els.fName && els.fName.value.trim()) || none;
+    var memo = (els.fMemo && els.fMemo.value.trim()) || none;
+    var tagLabels = (state.form.tags || []).map(function (k) { return t(k); }).join(t('autoListSep')) || none;
+    function fmt(v) { return (v == null || !isFinite(Number(v))) ? t('scoreUnset') : t('scoreUnit', { v: v }); }
+    return t('autoWritePromptTemplate', {
+      name: name, tags: tagLabels, memo: memo,
+      taste: fmt(state.form.scores.taste), service: fmt(state.form.scores.service), hygiene: fmt(state.form.scores.hygiene)
+    });
+  }
+  function legacyCopyText(text) {
+    try {
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.top = '-1000px';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      var ok = false;
+      try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+      document.body.removeChild(ta);
+      return ok;
+    } catch (e2) { return false; }
+  }
+  function copyPrompt() {
+    var text = buildPromptText();
+    function done(ok) { showToast(t(ok ? 'autoWritePromptCopied' : 'autoWritePromptFail')); }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () { done(true); }, function () { done(legacyCopyText(text)); });
+    } else {
+      done(legacyCopyText(text));
+    }
+  }
+
+  /* ------------------------------ OSM Nominatim 가게 검색 ------------------------------ */
+  function osmLangParam() { return OSM_ACCEPT_LANG[state.locale] || 'ko,en'; }
+  function buildNominatimUrl(q) {
+    return NOMINATIM_URL + '?format=jsonv2&addressdetails=1&extratags=1&limit=5&accept-language=' +
+      encodeURIComponent(osmLangParam()) + '&q=' + encodeURIComponent(q);
+  }
+  function osmName(r) {
+    if (r && r.name) return String(r.name);
+    var dn = (r && r.display_name) || '';
+    return dn.split(',')[0].trim();
+  }
+  function osmAddressText(r) {
+    var a = (r && r.address) || {};
+    var st = a.state || a.province || '';
+    var city = a.city || a.town || a.county || a.municipality || '';
+    var district = a.borough || a.city_district || a.district || '';
+    var road = a.road || a.pedestrian || a.footway || '';
+    var num = a.house_number || '';
+    var roadPart = (road ? (road + (num ? ' ' + num : '')) : '').trim();
+    if (roadPart) return [st, city, district, roadPart].filter(Boolean).join(' ').trim();
+    return String((r && r.display_name) || '').replace(/^대한민국,\s*/, '').trim();
+  }
+  function deriveRegion(a, fallback) {
+    a = a || {};
+    var st = a.state || a.province || '';
+    var city = a.city || a.town || a.county || a.municipality || '';
+    var district = a.borough || a.city_district || a.district || a.suburb || a.quarter || a.neighbourhood || '';
+    var out = [];
+    if (city) out.push(city);
+    if (district && district !== city && out.indexOf(district) === -1) out.push(district);
+    if (!out.length && st) out.push(st);
+    return out.join(' ').trim() || fallback || '';
+  }
+  function mapOsmCategory(r) {
+    var ext = (r && r.extratags) || {};
+    var cls = (r && (r.category || r.class)) || '';
+    var hay = [ext.cuisine || '', (r && r.type) || '', cls].join(';').toLowerCase();
+    for (var i = 0; i < OSM_CAT_RULES.length; i++) {
+      var tokens = OSM_CAT_RULES[i][1];
+      for (var j = 0; j < tokens.length; j++) {
+        if (hay.indexOf(tokens[j]) !== -1) return OSM_CAT_RULES[i][0];
+      }
+    }
+    if (cls === 'amenity' && r.type === 'cafe') return 'cafe';
+    if (cls === 'amenity' && r.type === 'fast_food') return 'bunsik';
+    if (r && r.type === 'restaurant' && r.address && r.address.country_code === 'kr') return 'korean';
+    return '';
+  }
+  function setReviewSearchStatus(key, vars) {
+    if (!els.fSearchStatus) return;
+    if (!key) { els.fSearchStatus.hidden = true; els.fSearchStatus.textContent = ''; return; }
+    els.fSearchStatus.hidden = false;
+    els.fSearchStatus.textContent = t(key, vars);
+  }
+  function cancelReviewSearch() {
+    if (state.reviewSearch.timer) { window.clearTimeout(state.reviewSearch.timer); state.reviewSearch.timer = null; }
+    if (state.reviewSearch.controller) { try { state.reviewSearch.controller.abort(); } catch (e) {} state.reviewSearch.controller = null; }
+    state.reviewSearch.loading = false;
+    if (els.fSearchBtn) els.fSearchBtn.disabled = false;
+  }
+  function resetReviewSearch() {
+    cancelReviewSearch();
+    state.reviewSearch.results = [];
+    if (els.fSearch) els.fSearch.value = '';
+    if (els.fSearchResults) { els.fSearchResults.hidden = true; els.fSearchResults.innerHTML = ''; }
+    setReviewSearchStatus('', null);
+    if (els.fSearchNote) { els.fSearchNote.hidden = true; els.fSearchNote.textContent = ''; }
+  }
+  function renderReviewSearchResults() {
+    var res = state.reviewSearch.results || [];
+    if (!res.length) { els.fSearchResults.hidden = true; els.fSearchResults.innerHTML = ''; return; }
+    els.fSearchResults.innerHTML = res.map(function (r, i) {
+      var name = osmName(r);
+      var addr = osmAddressText(r);
+      var cat = mapOsmCategory(r);
+      var hours = (r.extratags && r.extratags.opening_hours) ? String(r.extratags.opening_hours) : '';
+      var meta = [];
+      if (cat) meta.push(t('searchCatMeta', { category: catLabel(cat) }));
+      if (hours) meta.push(t('searchHoursMeta', { hours: hours }));
+      return '<li><button type="button" class="os-result" data-os-idx="' + i + '" aria-label="' +
+        esc(t('searchResultAria', { name: name || ' ', address: addr || ' ' })) + '">' +
+        '<span class="os-res-name">' + esc(name) + '</span>' +
+        '<span class="os-res-addr">' + esc(addr) + '</span>' +
+        (meta.length ? '<span class="os-res-meta">' + esc(meta.join(' · ')) + '</span>' : '') +
+        '</button></li>';
+    }).join('');
+    els.fSearchResults.hidden = false;
+  }
+  function runReviewSearch() {
+    var q = (els.fSearch && els.fSearch.value || '').trim();
+    if (!q) { setReviewSearchStatus('searchNeedQuery', null); if (els.fSearch) els.fSearch.focus(); return; }
+    cancelReviewSearch();
+    els.fSearchResults.hidden = true;
+    els.fSearchResults.innerHTML = '';
+    state.reviewSearch.results = [];
+    if (els.fSearchNote) { els.fSearchNote.hidden = true; els.fSearchNote.textContent = ''; }
+    state.reviewSearch.loading = true;
+    els.fSearchBtn.disabled = true;
+    setReviewSearchStatus('searchLoading', null);
+    /* Nominatim 공개 API 예의: 요청 간 최소 1.1초 간격 */
+    var wait = Math.max(0, 1100 - (Date.now() - state.reviewSearch.lastAt));
+    state.reviewSearch.timer = window.setTimeout(function () {
+      state.reviewSearch.timer = null;
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+        state.reviewSearch.loading = false;
+        els.fSearchBtn.disabled = false;
+        setReviewSearchStatus('searchError', null);
+        return;
+      }
+      state.reviewSearch.lastAt = Date.now();
+      var ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+      state.reviewSearch.controller = ctrl;
+      var timeoutId = window.setTimeout(function () { if (ctrl) { try { ctrl.abort(); } catch (e) {} } }, 9000);
+      fetch(buildNominatimUrl(q), { method: 'GET', headers: { 'Accept': 'application/json' }, signal: ctrl ? ctrl.signal : undefined })
+        .then(function (res) { if (!res.ok) throw new Error('http ' + res.status); return res.json(); })
+        .then(function (data) {
+          window.clearTimeout(timeoutId);
+          if (state.reviewSearch.controller !== ctrl) return;
+          state.reviewSearch.controller = null;
+          state.reviewSearch.loading = false;
+          els.fSearchBtn.disabled = false;
+          var list = Array.isArray(data) ? data.slice(0, 5) : [];
+          state.reviewSearch.results = list;
+          if (!list.length) {
+            setReviewSearchStatus('searchNoResult', null);
+            els.fSearchResults.hidden = true;
+            els.fSearchResults.innerHTML = '';
+            return;
+          }
+          setReviewSearchStatus('', null);
+          renderReviewSearchResults();
+        })
+        .catch(function () {
+          window.clearTimeout(timeoutId);
+          if (state.reviewSearch.controller !== ctrl) return;
+          state.reviewSearch.controller = null;
+          state.reviewSearch.loading = false;
+          els.fSearchBtn.disabled = false;
+          setReviewSearchStatus('searchError', null);
+        });
+    }, wait);
+  }
+  function applyReviewSearchResult(idx) {
+    var r = (state.reviewSearch.results || [])[idx];
+    if (!r) return;
+    var name = osmName(r);
+    var addr = osmAddressText(r);
+    var region = deriveRegion(r.address, '');
+    var hours = (r.extratags && r.extratags.opening_hours) ? String(r.extratags.opening_hours) : '';
+    var lat = Number(r.lat), lng = Number(r.lon);
+    if (els.fName) {
+      els.fName.value = name;
+      els.errName.hidden = true;
+      els.fName.removeAttribute('aria-invalid');
+    }
+    if (els.fAddr) els.fAddr.value = addr;
+    if (els.fRegion && region) els.fRegion.value = region;
+    if (els.fHours) els.fHours.value = hours;
+    if (els.fLat && els.fLng && isFinite(lat) && isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180) {
+      els.fLat.value = lat.toFixed(6);
+      els.fLng.value = lng.toFixed(6);
+      clearCoordErr();
+    }
+    var cat = mapOsmCategory(r);
+    if (cat) {
+      state.form.category = cat;
+      syncCategoryPick();
+    }
+    state.reviewSearch.results = [];
+    els.fSearchResults.hidden = true;
+    els.fSearchResults.innerHTML = '';
+    setReviewSearchStatus('', null);
+    if (els.fSearchNote) {
+      els.fSearchNote.hidden = false;
+      els.fSearchNote.textContent = t(hours ? 'searchHoursFilled' : 'searchHoursMissing');
+    }
+    showToast(t('searchFilled'));
+  }
+  function clearCoordErr() {
+    if (els.errCoordPair) els.errCoordPair.hidden = true;
+    if (els.errCoordRange) els.errCoordRange.hidden = true;
+    if (els.fLat) els.fLat.removeAttribute('aria-invalid');
+    if (els.fLng) els.fLng.removeAttribute('aria-invalid');
+  }
+
   function resetForm() {
-    state.form = { category: state.category !== 'all' ? state.category : 'korean', scores: { taste: 3, service: 3, hygiene: 3 } };
+    state.form = {
+      category: state.category !== 'all' ? state.category : 'korean',
+      scores: { taste: null, service: null, hygiene: null }, tags: [], photos: []
+    };
     if (els.fName) els.fName.value = '';
+    if (els.fAddr) els.fAddr.value = '';
     if (els.fRegion) els.fRegion.value = '';
+    if (els.fHours) els.fHours.value = '';
     if (els.fMemo) els.fMemo.value = '';
     if (els.fLat) els.fLat.value = '';
     if (els.fLng) els.fLng.value = '';
+    if (els.fPhotos) els.fPhotos.value = '';
     if (els.errName) els.errName.hidden = true;
     if (els.errMemo) els.errMemo.hidden = true;
+    if (els.errScore) els.errScore.hidden = true;
+    if (els.errPhoto) els.errPhoto.hidden = true;
+    if (els.photoField) els.photoField.classList.remove('is-error');
+    if (els.errCoordPair) els.errCoordPair.hidden = true;
+    if (els.errCoordRange) els.errCoordRange.hidden = true;
+    if (els.fName) els.fName.removeAttribute('aria-invalid');
+    if (els.fMemo) els.fMemo.removeAttribute('aria-invalid');
+    if (els.fLat) els.fLat.removeAttribute('aria-invalid');
+    if (els.fLng) els.fLng.removeAttribute('aria-invalid');
+    renderSheetControls();
+    updateMemoCount();
+    resetReviewSearch();
+  }
+
+  function applyDraftToSheet(d) {
+    state.form = {
+      category: d.category,
+      scores: { taste: d.scores.taste, service: d.scores.service, hygiene: d.scores.hygiene },
+      tags: (d.tags || []).slice(), photos: (d.photos || []).slice()
+    };
+    if (els.fName) els.fName.value = d.name || '';
+    if (els.fAddr) els.fAddr.value = d.address || '';
+    if (els.fRegion) els.fRegion.value = d.region || '';
+    if (els.fHours) els.fHours.value = d.hours || '';
+    if (els.fMemo) els.fMemo.value = d.memo || '';
+    if (els.fLat) els.fLat.value = d.lat || '';
+    if (els.fLng) els.fLng.value = d.lng || '';
+    if (els.errName) els.errName.hidden = true;
+    if (els.errMemo) els.errMemo.hidden = true;
+    if (els.errScore) els.errScore.hidden = true;
+    if (els.errPhoto) els.errPhoto.hidden = true;
+    if (els.photoField) els.photoField.classList.remove('is-error');
     if (els.errCoordPair) els.errCoordPair.hidden = true;
     if (els.errCoordRange) els.errCoordRange.hidden = true;
     if (els.fName) els.fName.removeAttribute('aria-invalid');
@@ -1092,28 +1564,10 @@
     updateMemoCount();
   }
 
-  function applyDraftToSheet(d) {
-    state.form = { category: d.category, scores: { taste: d.scores.taste, service: d.scores.service, hygiene: d.scores.hygiene } };
-    els.fName.value = d.name || '';
-    els.fRegion.value = d.region || '';
-    els.fMemo.value = d.memo || '';
-    els.fLat.value = d.lat || '';
-    els.fLng.value = d.lng || '';
-    els.errName.hidden = true;
-    els.errMemo.hidden = true;
-    els.errCoordPair.hidden = true;
-    els.errCoordRange.hidden = true;
-    els.fName.removeAttribute('aria-invalid');
-    els.fMemo.removeAttribute('aria-invalid');
-    els.fLat.removeAttribute('aria-invalid');
-    els.fLng.removeAttribute('aria-invalid');
-    renderSheetControls();
-    updateMemoCount();
-  }
-
   function openSheet(opts) {
     if (opts && opts.draft && state.draft) applyDraftToSheet(state.draft);
     else resetForm();
+    resetReviewSearch();
     state.draft = null;
     state.lastFocus = document.activeElement;
     state.sheetOpen = true;
@@ -1141,32 +1595,56 @@
       if (nameMatches(all[i].name, data.name)) { existing = all[i]; break; }
     }
     var placeId;
+    var isNew = !existing;
     if (existing) {
       placeId = existing.id;
-      /* 좌표 없이 저장된 내가 만든 가게에 나중에 좌표를 붙여 넣을 수 있게 */
-      if (data.lat != null && data.lng != null && existing.userCreated && !hasCoords(existing)) {
+      /* 좌표·주소·영업시간 없이 저장된 내가 만든 가게에 나중에 채워 넣을 수 있게 */
+      if (existing.userCreated) {
         var mine = state.userPlaces.filter(function (p) { return p.id === placeId; })[0];
-        if (mine) { mine.lat = data.lat; mine.lng = data.lng; writeJSON(KEYS.places, state.userPlaces); }
+        if (mine) {
+          var changed = false;
+          if (data.lat != null && data.lng != null && !hasCoords(existing)) { mine.lat = data.lat; mine.lng = data.lng; changed = true; }
+          if (data.address && !mine.address) { mine.address = data.address; changed = true; }
+          var hadHours = mine.hours && (typeof mine.hours === 'string' ? mine.hours : (mine.hours.ko || loc(mine.hours)));
+          if (data.hours && !hadHours) { mine.hours = localizedInput(data.hours, state.locale); changed = true; }
+          if (changed) writeJSON(KEYS.places, state.userPlaces);
+        }
       }
     } else {
       placeId = uid('p');
       state.userPlaces.push({
-        id: placeId, category: data.category, address: '', phone: '', price: null,
+        id: placeId, category: data.category, address: data.address || '', phone: '', price: null,
         lat: data.lat != null ? data.lat : null, lng: data.lng != null ? data.lng : null,
         naverUrl: null, kakaoUrl: null, googleUrl: null, baseLikes: 0,
         name: localizedInput(data.name, state.locale),
         area: localizedInput(data.region || '', state.locale),
         region: localizedInput(data.region || '', state.locale),
-        menu: { ko: '' }, hours: { ko: '' }, userCreated: true, createdAt: new Date().toISOString()
+        menu: { ko: '' }, hours: localizedInput(data.hours || '', state.locale), userCreated: true, createdAt: new Date().toISOString()
       });
-      writeJSON(KEYS.places, state.userPlaces);
+      if (!writeJSON(KEYS.places, state.userPlaces)) {
+        state.userPlaces.pop();
+        showToast(t('photoSaveFail'));
+        return;
+      }
     }
     state.userReviews.push({
       id: uid('r'), placeId: placeId,
       taste: data.scores.taste, service: data.scores.service, hygiene: data.scores.hygiene,
-      memo: localizedInput(data.memo, state.locale), createdAt: new Date().toISOString()
+      memo: localizedInput(data.memo, state.locale),
+      photos: (data.photos || []).slice(),
+      createdAt: new Date().toISOString()
     });
-    writeJSON(KEYS.reviews, state.userReviews);
+    if (!writeJSON(KEYS.reviews, state.userReviews)) {
+      state.userReviews.pop();
+      if (isNew) {
+        state.userPlaces = state.userPlaces.filter(function (p) { return p.id !== placeId; });
+        writeJSON(KEYS.places, state.userPlaces);
+      }
+      showToast(t('photoSaveFail'));
+      return;
+    }
+    state.form.photos = [];
+    state.form.tags = [];
 
     /* 저장 즉시 보이도록 검색·필터를 풀고 최신 정렬로 전환 */
     cancelSearchRender();
@@ -1388,10 +1866,47 @@
     els.sheetClose.addEventListener('click', closeSheet);
     els.sheetBack.addEventListener('click', closeSheet);
 
+    /* v4: OSM 가게 검색 · 키워드 태그 · 사진 업로드 · 자동 완성 */
+    if (els.fSearchBtn) els.fSearchBtn.addEventListener('click', runReviewSearch);
+    if (els.fSearch) {
+      els.fSearch.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') { e.preventDefault(); runReviewSearch(); }
+      });
+    }
+    if (els.fSearchResults) {
+      els.fSearchResults.addEventListener('click', function (e) {
+        var btn = e.target.closest ? e.target.closest('[data-os-idx]') : null;
+        if (!btn) return;
+        applyReviewSearchResult(Number(btn.getAttribute('data-os-idx')));
+      });
+    }
+    if (els.tagChips) {
+      els.tagChips.addEventListener('click', function (e) {
+        var btn = e.target.closest ? e.target.closest('button[data-tag]') : null;
+        if (!btn) return;
+        var key = btn.getAttribute('data-tag');
+        var idx = state.form.tags.indexOf(key);
+        if (idx === -1) state.form.tags.push(key); else state.form.tags.splice(idx, 1);
+        btn.setAttribute('aria-pressed', idx === -1 ? 'true' : 'false');
+      });
+    }
+    if (els.fPhotos) els.fPhotos.addEventListener('change', function () { handlePhotoFiles(els.fPhotos.files); });
+    if (els.photoPreviews) {
+      els.photoPreviews.addEventListener('click', function (e) {
+        var btn = e.target.closest ? e.target.closest('button[data-photo-del]') : null;
+        if (!btn) return;
+        removePhoto(Number(btn.getAttribute('data-photo-del')));
+      });
+    }
+    if (els.fAutoWrite) els.fAutoWrite.addEventListener('click', autoWriteMemo);
+    if (els.fPromptCopy) els.fPromptCopy.addEventListener('click', copyPrompt);
+
     els.reviewForm.addEventListener('submit', function (e) {
       e.preventDefault();
       var name = els.fName.value.trim();
       var region = els.fRegion.value.trim();
+      var address = els.fAddr ? els.fAddr.value.trim() : '';
+      var hours = els.fHours ? els.fHours.value.trim() : '';
       var memo = els.fMemo.value.trim();
       var ok = true;
       if (!name) {
@@ -1401,6 +1916,24 @@
       } else {
         els.errName.hidden = true;
         els.fName.removeAttribute('aria-invalid');
+      }
+      /* v4: 맛·서비스·위생 3축 별점은 사용자가 직접 고른 값만 허용 */
+      var missing = missingScoreAxes();
+      if (missing.length) {
+        if (els.errScore) els.errScore.hidden = false;
+        markScoreErrors(missing);
+        ok = false;
+      } else {
+        clearScoreErr();
+      }
+      /* v4: 사진 최소 1장 필수 */
+      var photoBad = !(state.form.photos && state.form.photos.length);
+      if (photoBad) {
+        if (els.errPhoto) els.errPhoto.hidden = false;
+        if (els.photoField) els.photoField.classList.add('is-error');
+        ok = false;
+      } else {
+        clearPhotoErr();
       }
       if (!memo) {
         els.errMemo.hidden = false;
@@ -1413,10 +1946,7 @@
       var latRaw = els.fLat.value.trim();
       var lngRaw = els.fLng.value.trim();
       var lat = null, lng = null, coordOk = true;
-      els.errCoordPair.hidden = true;
-      els.errCoordRange.hidden = true;
-      els.fLat.removeAttribute('aria-invalid');
-      els.fLng.removeAttribute('aria-invalid');
+      clearCoordErr();
       if ((latRaw === '') !== (lngRaw === '')) {
         els.errCoordPair.hidden = false;
         (latRaw === '' ? els.fLat : els.fLng).setAttribute('aria-invalid', 'true');
@@ -1431,21 +1961,25 @@
           coordOk = false;
         }
       }
-      if (!ok) { (name ? els.fMemo : els.fName).focus(); return; }
+      if (!ok) {
+        if (!name) els.fName.focus();
+        else if (missing.length) {
+          var grp = els.scoreGroups.querySelector('.score-axis.is-error .score-btns');
+          if (grp) { try { grp.focus(); } catch (eq) { grp.setAttribute('tabindex', '-1'); grp.focus(); } }
+        }
+        else if (photoBad && els.fPhotos) els.fPhotos.focus();
+        else els.fMemo.focus();
+        return;
+      }
       if (!coordOk) { els.fLat.focus(); return; }
       saveReview({
-        name: name, region: region, category: state.form.category, memo: memo,
+        name: name, region: region, address: address, hours: hours,
+        category: state.form.category, memo: memo,
         scores: { taste: state.form.scores.taste, service: state.form.scores.service, hygiene: state.form.scores.hygiene },
-        lat: lat, lng: lng
+        lat: lat, lng: lng, photos: state.form.photos.slice()
       });
     });
 
-    function clearCoordErr() {
-      els.errCoordPair.hidden = true;
-      els.errCoordRange.hidden = true;
-      els.fLat.removeAttribute('aria-invalid');
-      els.fLng.removeAttribute('aria-invalid');
-    }
     els.fLat.addEventListener('input', clearCoordErr);
     els.fLng.addEventListener('input', clearCoordErr);
 
@@ -1474,8 +2008,11 @@
       state.form.scores[axis] = v;
       var btns = group.querySelectorAll('button[data-v]');
       for (var i = 0; i < btns.length; i++) btns[i].setAttribute('aria-checked', btns[i] === btn ? 'true' : 'false');
+      var axisEl = group.closest('.score-axis');
+      if (axisEl) axisEl.classList.remove('is-unset', 'is-error');
       var out = group.parentNode.querySelector('[data-out]');
-      if (out) out.textContent = t('scoreUnit', { v: v });
+      if (out) { out.textContent = t('scoreUnit', { v: v }); out.classList.remove('is-unset'); }
+      if (els.errScore && missingScoreAxes().length === 0) els.errScore.hidden = true;
     });
 
     els.feedList.addEventListener('click', function (e) {
@@ -1605,7 +2142,15 @@
       myLogBtn: document.getElementById('myLogBtn'), myLogCount: document.getElementById('myLogCount'),
       myLogSec: document.getElementById('myLogSec'), myLogList: document.getElementById('myLogList'),
       myLogEmpty: document.getElementById('myLogEmpty'), myLogTotal: document.getElementById('myLogTotal'),
-      myLogWrite: document.getElementById('myLogWrite')
+      myLogWrite: document.getElementById('myLogWrite'),
+      fSearch: document.getElementById('fSearch'), fSearchBtn: document.getElementById('fSearchBtn'),
+      fSearchStatus: document.getElementById('fSearchStatus'), fSearchResults: document.getElementById('fSearchResults'),
+      fSearchNote: document.getElementById('fSearchNote'), fAddr: document.getElementById('fAddr'),
+      fHours: document.getElementById('fHours'), errScore: document.getElementById('errScore'),
+      photoField: document.getElementById('photoField'), photoPreviews: document.getElementById('photoPreviews'),
+      photoCount: document.getElementById('photoCount'), fPhotos: document.getElementById('fPhotos'),
+      errPhoto: document.getElementById('errPhoto'), tagChips: document.getElementById('tagChips'),
+      fAutoWrite: document.getElementById('fAutoWrite'), fPromptCopy: document.getElementById('fPromptCopy')
     };
 
     state.locale = detectLocale();
