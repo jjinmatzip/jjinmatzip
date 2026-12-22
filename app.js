@@ -8,6 +8,8 @@
    - 5개국어 UI · 라이트/다크 · localStorage 저장
    - v4: OSM(Nominatim) 가게 검색 → 주소·좌표·영업시간 자동 입력 · 3축 별점 필수
          · 사진 업로드 필수(최대 3장, 960px 자동 리사이즈) · 키워드 태그 → 문장 자동 완성
+   - v5: 대표사진·루프 영상 ?v=5 캐시 버스팅 · 원일가마솥설렁탕 갈비탕 무음 루프 움짤 추가
+         · 리뷰 시트 상단 네이버 지도 / 카카오맵 / 구글 지도 검색 버튼 3종
    ========================================================================== */
 (function () {
   'use strict';
@@ -55,15 +57,18 @@
     ['korean', ['korean', 'bbq', 'barbecue', 'soup', 'gukbap', 'bibimbap', 'galbi', 'naengmyeon', 'seolleongtang', 'samgyeopsal', 'jokbal', 'bossam', 'sundae']]
   ];
 
-  /* 대표사진(로컬 WebP · 4:3 · 최대 800px) — 시드 4곳 실제 촬영 사진만 */
+  /* 대표사진(로컬 WebP · 4:3 · 최대 800px) — 시드 4곳 실제 촬영 사진만 · v5: ?v=5 캐시 버스팅 */
   var COVERS = {
-    wuchuujin: './images/wuchuujin-cover.webp',
-    wonil: './images/wonil-cover.webp',
-    ilsin: './images/ilsin-cover.webp',
-    jjukkumi: './images/jjukkumi-cover.webp'
+    wuchuujin: './images/wuchuujin-cover.webp?v=5',
+    wonil: './images/wonil-cover.webp?v=5',
+    ilsin: './images/ilsin-cover.webp?v=5',
+    jjukkumi: './images/jjukkumi-cover.webp?v=5'
   };
-  /* 2.6초 무음 루프 움짤(카드·상세에서만 자동재생, 지도 팝업은 정지 대표사진) */
-  var LOOPS = { wuchuujin: './images/wuchuujin-loop.mp4' };
+  /* 2.2~2.6초 무음 루프 움짤(카드·상세에서만 자동재생, 지도 팝업은 정지 대표사진) · v5: 원일 갈비탕 추가 */
+  var LOOPS = {
+    wuchuujin: './images/wuchuujin-loop.mp4?v=5',
+    wonil: './images/wonil-loop.mp4?v=5'
+  };
   var OSM_TILE_URL = 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png';
   var DEFAULT_CENTER = [36.4, 127.6];
 
@@ -410,7 +415,7 @@
     var cover = coverOf(place);
     if (!cover) return '';
     var alt = loc(place.name);
-    var loop = LOOPS[place.id];
+    var loop = LOOPS[place.id] || (place && place.loopVideo) || '';
     var broken = "this.parentNode.classList.add('is-broken')";
     if (loop) {
       return '<div class="card-media has-loop">' +
@@ -1089,6 +1094,7 @@
     if (els.myLogBtn) els.myLogBtn.setAttribute('aria-label', t('myLogAria', { n: state.userReviews.length }));
     renderSheetControls();
     updateMemoCount();
+    updateMapQuickLinks();
     if (els.fSearchResults && state.reviewSearch.results.length) renderReviewSearchResults();
   }
 
@@ -1322,6 +1328,38 @@
     }
   }
 
+  /* ------------------------------ v5: 국내·구글 지도 빠른 검색 ------------------------------ */
+  /* 정적 PWA(API 키 없음) — 입력한 가게명을 각 지도 검색 URL로 새 탭에서 연다. */
+  var MAP_QUICK_BASE = {
+    naver: 'https://map.naver.com/p/search/',
+    kakao: 'https://map.kakao.com/?q=',
+    google: 'https://www.google.com/maps/search/?api=1&query='
+  };
+  var MAP_QUICK_SERVICE = { naver: 'mapNaver', kakao: 'mapKakao', google: 'mapGoogle' };
+  function mapQuickQuery() {
+    return (els.fSearch && els.fSearch.value || '').trim();
+  }
+  function mapQuickUrl(key, q) {
+    return (MAP_QUICK_BASE[key] || '') + encodeURIComponent(q || '');
+  }
+  function updateMapQuickLinks() {
+    if (!els.fMapQuick) return;
+    var q = mapQuickQuery();
+    var links = els.fMapQuick.querySelectorAll('a[data-map-quick]');
+    for (var i = 0; i < links.length; i++) {
+      var key = links[i].getAttribute('data-map-quick');
+      var service = t(MAP_QUICK_SERVICE[key] || 'mapNaver');
+      links[i].setAttribute('href', mapQuickUrl(key, q));
+      if (q) {
+        links[i].removeAttribute('data-empty');
+        links[i].setAttribute('aria-label', t('searchMapOpenAria', { service: service, place: q }));
+      } else {
+        links[i].setAttribute('data-empty', '1');
+        links[i].setAttribute('aria-label', service);
+      }
+    }
+  }
+
   /* ------------------------------ OSM Nominatim 가게 검색 ------------------------------ */
   function osmLangParam() { return OSM_ACCEPT_LANG[state.locale] || 'ko,en'; }
   function buildNominatimUrl(q) {
@@ -1389,6 +1427,7 @@
     if (els.fSearchResults) { els.fSearchResults.hidden = true; els.fSearchResults.innerHTML = ''; }
     setReviewSearchStatus('', null);
     if (els.fSearchNote) { els.fSearchNote.hidden = true; els.fSearchNote.textContent = ''; }
+    updateMapQuickLinks();
   }
   function renderReviewSearchResults() {
     var res = state.reviewSearch.results || [];
@@ -1872,6 +1911,24 @@
       els.fSearch.addEventListener('keydown', function (e) {
         if (e.key === 'Enter') { e.preventDefault(); runReviewSearch(); }
       });
+      els.fSearch.addEventListener('input', function () {
+        /* 빈 입력 안내가 떠 있으면 입력하는 순간 지운다 */
+        if (els.fSearchStatus && !els.fSearchStatus.hidden && els.fSearchStatus.textContent === t('searchMapNeedQuery')) setReviewSearchStatus('', null);
+        updateMapQuickLinks();
+      });
+    }
+    if (els.fMapQuick) {
+      els.fMapQuick.addEventListener('click', function (e) {
+        var a = e.target.closest ? e.target.closest('a[data-map-quick]') : null;
+        if (!a) return;
+        if (!mapQuickQuery()) {
+          e.preventDefault();
+          setReviewSearchStatus('searchMapNeedQuery', null);
+          if (els.fSearch) els.fSearch.focus();
+          return;
+        }
+        updateMapQuickLinks();
+      });
     }
     if (els.fSearchResults) {
       els.fSearchResults.addEventListener('click', function (e) {
@@ -2146,6 +2203,7 @@
       fSearch: document.getElementById('fSearch'), fSearchBtn: document.getElementById('fSearchBtn'),
       fSearchStatus: document.getElementById('fSearchStatus'), fSearchResults: document.getElementById('fSearchResults'),
       fSearchNote: document.getElementById('fSearchNote'), fAddr: document.getElementById('fAddr'),
+      fMapQuick: document.getElementById('fMapQuick'), fMapHint: document.getElementById('fMapHint'),
       fHours: document.getElementById('fHours'), errScore: document.getElementById('errScore'),
       photoField: document.getElementById('photoField'), photoPreviews: document.getElementById('photoPreviews'),
       photoCount: document.getElementById('photoCount'), fPhotos: document.getElementById('fPhotos'),

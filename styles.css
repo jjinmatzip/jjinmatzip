@@ -914,3 +914,22 @@ html[data-theme="dark"] .map-canvas .leaflet-tile-pane { filter: invert(0.92) hu
   background: var(--fill); border: 1px solid var(--line);
 }
 .mylog-photos img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+/* ==========================================================================
+   v5 — 리뷰 시트 국내·구글 지도 검색 3버튼 (네이버지도 · 카카오맵 · 구글 지도)
+   기존 변수(--naver, --kakao, --google-*, --line, --key 등)만 사용 — 라이트/다크 자동 대응.
+   ========================================================================== */
+.map-quick-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; min-width: 0; }
+.map-quick-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 3px;
+  min-width: 0; min-height: 44px; padding: 4px 3px; border-radius: 11px;
+  text-decoration: none; font-size: 11px; font-weight: 800; letter-spacing: -0.02em;
+  line-height: 1.15; text-align: center; white-space: normal; overflow-wrap: anywhere;
+  cursor: pointer; transition: transform .12s ease, opacity .12s ease;
+}
+.map-quick-btn:active { transform: scale(.97); }
+.map-quick-btn .glyph { width: 13px; height: 13px; flex: none; }
+.map-quick-btn .map-mark { font-size: 12px; flex: none; }
+.map-quick-btn > span:last-child { min-width: 0; }
+.map-quick-btn[data-empty="1"] { opacity: .78; }
+.map-quick-hint { margin-top: -2px; }

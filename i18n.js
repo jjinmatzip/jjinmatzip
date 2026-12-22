@@ -1,7 +1,8 @@
 /* 찐맛집 PWA — 5개 언어 UI 사전
    ko 원문 + en/ja/zh-TW/de는 gpt-4o-mini 번역(2026-12-22) 후 검수·교정. 외부 요청 없음.
    지도 보기·내 위치·좌표 입력 문구 추가(2026-12-22).
-   v4: 가게 검색(OSM)·사진 업로드 필수·3축 별점 필수·키워드 태그 간편 리뷰 문구 추가(2026-12-23, gpt-4o-mini 초안 후 검수·교정). */
+   v4: 가게 검색(OSM)·사진 업로드 필수·3축 별점 필수·키워드 태그 간편 리뷰 문구 추가(2026-12-23, gpt-4o-mini 초안 후 검수·교정).
+   v5: 리뷰 시트 국내·구글 지도 검색 버튼 3종 + 보조 힌트 문구 추가(2026-12-23, gpt-4o-mini 단발 번역 후 검수·교정). */
 window.JJIN_LANGS = [
   {
     "code": "ko",
@@ -239,7 +240,14 @@ window.JJIN_I18N = {
     "autoWritePromptTemplate": "다음 맛집 정보로 120자 이내의 자연스러운 한 줄 리뷰를 써 주세요. 가게: {name} / 태그: {tags} / 메모: {memo} / 점수: 맛 {taste} · 서비스 {service} · 위생 {hygiene}",
     "autoWritePromptNone": "(없음)",
     "autoListSep": ", ",
-    "autoSentenceEnd": "."
+    "autoSentenceEnd": ".",
+    "searchMapNaver": "네이버 지도 검색",
+    "searchMapKakao": "카카오맵 검색",
+    "searchMapGoogle": "구글 지도 검색",
+    "searchMapGroupAria": "국내 지도에서 가게 검색",
+    "searchMapHint": "가게명을 입력하고 누르면 각 지도에서 주소·영업시간을 1초 만에 확인해요.",
+    "searchMapNeedQuery": "가게명을 먼저 입력하면 지도 검색이 열려요.",
+    "searchMapOpenAria": "{service}에서 {place} 검색 열기"
   },
   "en": {
     "brand": "찐맛집",
@@ -449,7 +457,14 @@ window.JJIN_I18N = {
     "autoWritePromptTemplate": "Please write a natural one-line review (max. 120 characters) from the following restaurant info. Restaurant: {name} / Tags: {tags} / Memo: {memo} / Scores: Taste {taste} · Service {service} · Hygiene {hygiene}",
     "autoWritePromptNone": "(none)",
     "autoListSep": ", ",
-    "autoSentenceEnd": "."
+    "autoSentenceEnd": ".",
+    "searchMapNaver": "Naver Map Search",
+    "searchMapKakao": "Kakao Map Search",
+    "searchMapGoogle": "Google Maps Search",
+    "searchMapGroupAria": "Search on Naver, Kakao, or Google Maps",
+    "searchMapHint": "Type a restaurant name and tap a map to check its address and hours in a second.",
+    "searchMapNeedQuery": "Type the restaurant name first to open the map search.",
+    "searchMapOpenAria": "Search {place} on {service}"
   },
   "ja": {
     "brand": "찐맛집",
@@ -659,7 +674,14 @@ window.JJIN_I18N = {
     "autoWritePromptTemplate": "次の店舗情報を使って120文字以内の自然な一文レビューを書いてください。店舗：{name} / タグ：{tags} / メモ：{memo} / スコア：味 {taste} · サービス {service} · 衛生 {hygiene}",
     "autoWritePromptNone": "(なし)",
     "autoListSep": "、",
-    "autoSentenceEnd": "。"
+    "autoSentenceEnd": "。",
+    "searchMapNaver": "Naver 地図検索",
+    "searchMapKakao": "Kakao マップ検索",
+    "searchMapGoogle": "Google マップ検索",
+    "searchMapGroupAria": "国内地図で店舗を検索",
+    "searchMapHint": "店舗名を入力して押すと、各マップで住所・営業時間をすぐに確認できます。",
+    "searchMapNeedQuery": "店舗名を先に入力して、地図検索を開いてください。",
+    "searchMapOpenAria": "{service}で {place}を検索"
   },
   "zh-TW": {
     "brand": "찐맛집",
@@ -869,7 +891,14 @@ window.JJIN_I18N = {
     "autoWritePromptTemplate": "請根據以下店家資訊寫一段不超過120字的自然評論。店家：{name} / 標籤：{tags} / 備註：{memo} / 分數：味道 {taste} · 服務 {service} · 衛生 {hygiene}",
     "autoWritePromptNone": "(無)",
     "autoListSep": "、",
-    "autoSentenceEnd": "。"
+    "autoSentenceEnd": "。",
+    "searchMapNaver": "Naver 地圖搜尋",
+    "searchMapKakao": "Kakao 地圖搜尋",
+    "searchMapGoogle": "Google 地圖搜尋",
+    "searchMapGroupAria": "在 Naver、Kakao、Google 地圖搜尋店家",
+    "searchMapHint": "輸入店名並按一下，即可在各大地圖快速查看地址和營業時間。",
+    "searchMapNeedQuery": "請先輸入店名以開啟地圖搜尋。",
+    "searchMapOpenAria": "在 {service} 搜尋 {place}"
   },
   "de": {
     "brand": "찐맛집",
@@ -1079,6 +1108,13 @@ window.JJIN_I18N = {
     "autoWritePromptTemplate": "Bitte schreibe aus den folgenden Restaurantinfos eine natürliche Bewertung in einer Zeile (max. 120 Zeichen). Restaurant: {name} / Tags: {tags} / Notiz: {memo} / Punkte: Geschmack {taste} · Service {service} · Hygiene {hygiene}",
     "autoWritePromptNone": "(keine)",
     "autoListSep": ", ",
-    "autoSentenceEnd": "."
+    "autoSentenceEnd": ".",
+    "searchMapNaver": "Naver Maps suchen",
+    "searchMapKakao": "Kakao Map suchen",
+    "searchMapGoogle": "Google Maps suchen",
+    "searchMapGroupAria": "Auf Naver-, Kakao- und Google Maps suchen",
+    "searchMapHint": "Gib den Namen ein und tippe auf eine Karte, um Adresse und Öffnungszeiten sofort zu prüfen.",
+    "searchMapNeedQuery": "Gib zuerst den Namen ein, um die Kartensuche zu öffnen.",
+    "searchMapOpenAria": "{place} auf {service} suchen"
   }
 };

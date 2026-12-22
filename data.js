@@ -80,6 +80,7 @@ window.JJIN_SEED = {
       "kakaoUrl": "https://place.map.kakao.com/359775447",
       "googleUrl": "https://maps.google.com/?cid=8379350983273980718&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA",
       "baseLikes": 9,
+      "loopVideo": "images/wonil-loop.mp4?v=5",
       "name": {
         "ko": "원일가마솥설렁탕",
         "en": "Wonil Cauldron Seolleongtang",
