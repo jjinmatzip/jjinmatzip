@@ -3,14 +3,14 @@
    캐시 버전을 올리면 activate 단계에서 이전 캐시를 자동 삭제한다.
    v2: Leaflet 로컬 vendor/ 를 셸 캐시에 포함 · 지도 타일은 외부 출처 패스스루 ·
        루프 움짤(.mp4)은 선캐시하지 않고 패스스루(설치 속도 보호). */
-var CACHE_VERSION = 'jjinmatjip-shell-v2';
+var CACHE_VERSION = 'jjinmatjip-shell-v3';
 var SHELL_FILES = [
   './',
   './index.html',
-  './styles.css?v=2',
-  './app.js?v=2',
-  './data.js?v=2',
-  './i18n.js?v=2',
+  './styles.css?v=3',
+  './app.js?v=3',
+  './data.js?v=3',
+  './i18n.js?v=3',
   './manifest.json',
   './vendor/leaflet.css?v=1.9.4',
   './vendor/leaflet.js?v=1.9.4',

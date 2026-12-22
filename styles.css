@@ -525,7 +525,8 @@ textarea.inp { min-height: 86px; resize: vertical; }
 .noscript { padding: 20px 16px; text-align: center; font-size: 13px; color: var(--quiet); }
 
 /* ---------- view toggle (목록 · 지도) ---------- */
-.view-bar { margin: 0 0 16px; }
+.view-bar { margin: 0 0 16px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.view-bar .view-seg { flex: 1 1 300px; min-width: 0; }
 .view-seg {
   display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px;
   background: var(--fill); border-radius: 15px; padding: 4px;
@@ -733,3 +734,78 @@ html[data-theme="dark"] .map-canvas .leaflet-tile-pane { filter: invert(0.92) hu
 }
 
 ::selection { background: var(--key-soft); }
+
+/* ==========================================================================
+   찐맛집 PWA — styles.css 추가분 (work/jjinmatjip-top3-patch)
+   기준 스냅샷: work/jjinmatjip-top3-patch/_snapshot/styles.css (735줄)
+   파일 끝(::selection 앞이나 맨 끝)에 붙여 넣는다.
+   기존 변수(--card, --line, --fill, --quiet, --faint, --key, --key-soft,
+   --on-key, --charcoal, --on-charcoal, --shadow-soft)만 사용 — 라이트/다크 자동 대응.
+   ========================================================================== */
+
+/* ---------- [5-S-1] view-bar: 내 기록 토글과 한 줄에 ---------- */
+/* 기존 규칙  .view-bar { margin: 0 0 16px; }  → 아래 3줄로 교체 */
+.view-bar { margin: 0 0 16px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.view-bar .view-seg { flex: 1 1 300px; min-width: 0; }
+
+.mylog-toggle {
+  flex: 1 0 auto; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  min-height: 44px; padding: 0 14px; border: 1px solid var(--line); border-radius: 999px;
+  background: var(--card); color: var(--text); font-size: 13px; font-weight: 800;
+  white-space: nowrap; cursor: pointer;
+  transition: background-color .15s ease, color .15s ease, border-color .15s ease;
+}
+.mylog-toggle .glyph { width: 17px; height: 17px; color: var(--quiet); }
+.mylog-toggle:active { transform: scale(.97); }
+.mylog-toggle[aria-pressed="true"] { background: var(--charcoal); color: var(--on-charcoal); border-color: var(--charcoal); }
+.mylog-toggle[aria-pressed="true"] .glyph { color: var(--on-charcoal); }
+.mylog-badge {
+  display: inline-flex; align-items: center; justify-content: center; min-width: 20px; height: 20px;
+  padding: 0 6px; border-radius: 999px; background: var(--key-soft); color: var(--key);
+  font-size: 11.5px; font-weight: 800; font-variant-numeric: tabular-nums;
+}
+.mylog-toggle[aria-pressed="true"] .mylog-badge { background: var(--key); color: var(--on-key); }
+
+/* 좁은 화면: view-seg가 한 줄, '내 기록' 버튼이 다음 줄 전체 폭 (긴 독일어 라벨 대비) */
+@media (max-width: 560px) {
+  .view-bar .view-seg { flex: 1 1 100%; }
+  .mylog-toggle { flex: 1 1 100%; }
+}
+
+/* ---------- [5-S-2] 내 기록 뷰 ---------- */
+.mylog-sec { display: flex; flex-direction: column; gap: 12px; }
+.mylog-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; padding: 2px 4px; }
+.mylog-title { font-size: 20px; font-weight: 800; letter-spacing: -0.03em; }
+.mylog-sub { margin-top: 4px; font-size: 12.5px; line-height: 1.5; color: var(--quiet); }
+.mylog-total { flex: none; font-size: 12.5px; font-weight: 800; color: var(--key); font-variant-numeric: tabular-nums; }
+.mylog-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+@media (min-width: 900px) {
+  .mylog-list { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+}
+.mylog-item {
+  min-width: 0; background: var(--card); border: 1px solid var(--line); border-radius: 18px;
+  padding: 14px 16px; box-shadow: var(--shadow-soft);
+}
+.mylog-item-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.mylog-name { font-size: 16px; font-weight: 800; letter-spacing: -0.02em; overflow-wrap: anywhere; }
+.mylog-date { flex: none; font-size: 11.5px; font-weight: 700; color: var(--faint); font-variant-numeric: tabular-nums; }
+.mylog-item .place-meta { margin-top: 6px; }
+.mylog-scores { margin-top: 8px; }
+.mylog-memo { margin-top: 8px; font-size: 13.5px; line-height: 1.55; color: var(--text); overflow-wrap: anywhere; }
+.mylog-actions { margin-top: 10px; display: flex; justify-content: flex-end; }
+.mylog-open { min-height: 40px; padding: 0 14px; }
+.mylog-empty { margin-top: 2px; }
+
+/* ---------- [5-S-3] 카드·팝업 "최신 리뷰 날짜" 1줄 ---------- */
+.latest-date {
+  margin-top: 10px; display: flex; align-items: center; gap: 5px;
+  font-size: 11.5px; font-weight: 700; color: var(--faint); font-variant-numeric: tabular-nums;
+}
+.latest-date .glyph { width: 14px; height: 14px; }
+.latest-date.jj-pop-latest { margin-top: 0; font-size: 11px; }
+
+/* ---------- [7-S] 카테고리 배지(data-cat) 매핑 ----------
+   중식·기타는 기존 .meta-cat / .jj-pop-meta 기본 스타일 그대로(다른 카테고리와 동일).
+   오마카세만 살짝 강조색(기존 --key 토큰) — 3축 색(주황·청록·올리브)과 겹치지 않게. */
+.meta-cat[data-cat="omakase"],
+.jj-pop-meta[data-cat="omakase"] { background: var(--key-soft); color: var(--key); }

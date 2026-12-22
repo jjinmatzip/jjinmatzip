@@ -24,10 +24,11 @@
   var LANGS = window.JJIN_LANGS || [];
   var SEED_PLACES = (window.JJIN_SEED && window.JJIN_SEED.places) ? window.JJIN_SEED.places : [];
 
-  var CATS = ['korean', 'japanese', 'chinese', 'western', 'cafe', 'bunsik', 'other'];
-  var CAT_SUFFIX = { korean: 'Korean', japanese: 'Japanese', chinese: 'Chinese', western: 'Western', cafe: 'Cafe', bunsik: 'Bunsik', other: 'Other' };
+  var CATS = ['korean', 'japanese', 'chinese', 'western', 'cafe', 'bunsik', 'omakase', 'other'];
+  var CAT_SUFFIX = { korean: 'Korean', japanese: 'Japanese', chinese: 'Chinese', western: 'Western', cafe: 'Cafe', bunsik: 'Bunsik', omakase: 'Omakase', other: 'Other' };
   var LOCALE_TAGS = { ko: 'ko-KR', en: 'en-US', ja: 'ja-JP', 'zh-TW': 'zh-Hant-TW', de: 'de-DE' };
   var SORTS = [['latest', 'sortLatest'], ['taste', 'sortTaste'], ['service', 'sortService'], ['hygiene', 'sortHygiene'], ['balance', 'sortBalance']];
+  var SEARCH_DEBOUNCE_MS = 250;
 
   /* 대표사진(로컬 WebP · 4:3 · 최대 800px) — 시드 4곳 실제 촬영 사진만 */
   var COVERS = {
@@ -126,7 +127,26 @@
     if (value == null) return '';
     if (typeof value === 'string') return value;
     if (value[state.locale] != null && value[state.locale] !== '') return value[state.locale];
-    return value.ko != null ? value.ko : '';
+    if (value.ko != null && value.ko !== '') return value.ko;
+    for (var k in value) {
+      if (Object.prototype.hasOwnProperty.call(value, k) && typeof value[k] === 'string' && value[k] !== '') return value[k];
+    }
+    return '';
+  }
+  function localizedInput(text, locale) {
+    var out = { ko: text };
+    if (locale && locale !== 'ko') out[locale] = text;
+    return out;
+  }
+  function normName(s) { return String(s || '').trim().toLowerCase().replace(/\s+/g, ''); }
+  function nameMatches(nameValue, typed) {
+    var n = normName(typed);
+    if (!n || nameValue == null) return false;
+    if (typeof nameValue === 'string') return normName(nameValue) === n;
+    for (var k in nameValue) {
+      if (Object.prototype.hasOwnProperty.call(nameValue, k) && normName(nameValue[k]) === n) return true;
+    }
+    return false;
   }
   function catLabel(cat) { return t('cat' + (CAT_SUFFIX[cat] || 'Other')); }
   function icon(name, cls) {
@@ -220,11 +240,10 @@
       else if (typeof o === 'string') parts.push(o);
     });
     if (place.address) parts.push(place.address);
-    CATS.forEach(function (c) {
-      Object.keys(I18N).forEach(function (lang) {
-        var k = 'cat' + (CAT_SUFFIX[c] || 'Other');
-        if (I18N[lang] && I18N[lang][k]) parts.push(I18N[lang][k]);
-      });
+    /* 카테고리명은 그 가게의 카테고리만 검색 대상에 넣는다(전체를 넣으면 어떤 검색어든 모든 가게가 매칭됨) */
+    var ownCatKey = 'cat' + (CAT_SUFFIX[place.category] || 'Other');
+    Object.keys(I18N).forEach(function (lang) {
+      if (I18N[lang] && I18N[lang][ownCatKey]) parts.push(I18N[lang][ownCatKey]);
     });
     (place.reviews || []).forEach(function (r) {
       if (typeof r.memo === 'string') parts.push(r.memo);
@@ -306,13 +325,22 @@
 
   /* ------------------------------ map links ------------------------------ */
   function mapUrls(place) {
+    var isKo = state.locale === 'ko';
     var nameKo = (place.name && place.name.ko) || '';
     var areaKo = (place.area && place.area.ko) || '';
+    var nameCur = isKo ? nameKo : (loc(place.name) || nameKo);
+    var areaCur = isKo ? areaKo : (loc(place.area) || loc(place.region) || areaKo);
+    var addr = place.address || '';
+    var qAreaName = (areaCur + ' ' + nameCur).trim() || addr;
+    var qName = nameCur || addr;
+    var qNameArea = (nameCur + ' ' + areaCur).trim();
+    if (!isKo && !areaCur && qNameArea && addr) qNameArea = qNameArea + ' ' + addr;
+    if (!qNameArea) qNameArea = addr;
     var coords = hasCoords(place) ? (Number(place.lat).toFixed(6) + ',' + Number(place.lng).toFixed(6)) : '';
     return {
-      naver: place.naverUrl || ('https://map.naver.com/p/search/' + encodeURIComponent((areaKo + ' ' + nameKo).trim())),
-      kakao: place.kakaoUrl || ('https://map.kakao.com/link/search/' + encodeURIComponent(nameKo)),
-      google: place.googleUrl || ('https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(coords || (nameKo + ' ' + areaKo).trim()))
+      naver: place.naverUrl || ('https://map.naver.com/p/search/' + encodeURIComponent(qAreaName)),
+      kakao: place.kakaoUrl || ('https://map.kakao.com/link/search/' + encodeURIComponent(qName)),
+      google: place.googleUrl || ('https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(coords || qNameArea))
     };
   }
   function mapOrder() {
@@ -421,6 +449,12 @@
     }).join('');
   }
 
+  function latestDateHTML(m, extraClass) {
+    if (!m || !m.n || !m.latest) return '';
+    return '<p class="latest-date' + (extraClass ? ' ' + extraClass : '') + '">' + icon('clock') + '<span>' +
+      esc(t('latestReview', { date: fmtDate(m.latest) })) + '</span></p>';
+  }
+
   function popupHTML(place) {
     var m = metrics(place);
     var name = loc(place.name);
@@ -432,9 +466,10 @@
       ? '<div class="jj-pop-photo"><img src="' + esc(cover) + '" alt="' + esc(name) + '" loading="lazy" decoding="async" onerror="this.parentNode.classList.add(\'is-broken\')"></div>'
       : '';
     return '<div class="jj-pop">' + photo +
-      '<p class="jj-pop-meta">' + esc(catLabel(place.category)) + (region ? ' · ' + esc(region) : '') + '</p>' +
+      '<p class="jj-pop-meta" data-cat="' + esc(place.category) + '">' + esc(catLabel(place.category)) + (region ? ' · ' + esc(region) : '') + '</p>' +
       '<h3 class="jj-pop-name">' + esc(name) + '</h3>' +
       '<div class="jj-pop-axes">' + miniAxesHTML(m) + '</div>' +
+      latestDateHTML(m, 'jj-pop-latest') +
       (memo ? '<p class="jj-pop-memo">' + esc(memo) + '</p>' : '') +
       mapRowHTML(place) +
       '<button type="button" class="jj-pop-detail" data-detail="' + esc(place.id) + '">' + icon('list') + '<span>' + esc(t('mapDetail')) + '</span></button>' +
@@ -582,14 +617,16 @@
   }
 
   function setView(view) {
-    view = view === 'map' ? 'map' : 'list';
+    view = (view === 'map' || view === 'log') ? view : 'list';
     state.view = view;
     var btns = els.viewSeg.querySelectorAll('button[data-view]');
     for (var i = 0; i < btns.length; i++) {
       btns[i].setAttribute('aria-checked', btns[i].getAttribute('data-view') === view ? 'true' : 'false');
     }
-    els.feed.hidden = view === 'map';
+    if (els.myLogBtn) els.myLogBtn.setAttribute('aria-pressed', view === 'log' ? 'true' : 'false');
+    els.feed.hidden = view !== 'list';
     els.mapSec.hidden = view !== 'map';
+    if (els.myLogSec) els.myLogSec.hidden = view !== 'log';
     if (view === 'map') {
       if (ensureMap()) {
         renderMap();
@@ -606,8 +643,9 @@
           }
         } catch (e) {}
       }
-    } else if (state.pickMode) {
-      endPick();
+    } else {
+      if (state.pickMode) endPick();
+      if (view === 'log') renderMyLog();
     }
   }
 
@@ -620,7 +658,7 @@
     state.openComments[id] = true;
     setView('list');
     renderFeed();
-    var card = els.feedList.querySelector('[data-card="' + id + '"]');
+    var card = findCardEl(id);
     if (card) {
       card.classList.add('just-added');
       window.setTimeout(function () { card.classList.remove('just-added'); }, 1800);
@@ -713,7 +751,7 @@
   }
 
   function resetFilters() {
-    if (state.searchTimer) { window.clearTimeout(state.searchTimer); state.searchTimer = null; }
+    cancelSearchRender();
     state.q = '';
     els.q.value = '';
     els.qClear.hidden = true;
@@ -723,6 +761,105 @@
     renderChips();
     renderFeed();
     els.q.focus();
+  }
+
+  /* ------------------------------ 검색 디바운스 · 내 기록 ------------------------------ */
+  function cancelSearchRender() {
+    if (state.searchTimer) { window.clearTimeout(state.searchTimer); state.searchTimer = null; }
+  }
+  function scheduleSearchRender() {
+    cancelSearchRender();
+    state.searchTimer = window.setTimeout(function () {
+      state.searchTimer = null;
+      renderFeed();
+    }, SEARCH_DEBOUNCE_MS);
+  }
+  function searchInputHandler(e) {
+    state.q = els.q.value;
+    els.qClear.hidden = !els.q.value;
+    if (e && e.isComposing) { cancelSearchRender(); return; }
+    scheduleSearchRender();
+  }
+  function searchCompositionEndHandler() {
+    state.q = els.q.value;
+    els.qClear.hidden = !els.q.value;
+    scheduleSearchRender();
+  }
+  function searchClearHandler() {
+    cancelSearchRender();
+    els.q.value = '';
+    state.q = '';
+    els.qClear.hidden = true;
+    renderFeed();
+    els.q.focus();
+  }
+
+  function myLogReviews() {
+    return state.userReviews.slice().sort(function (a, b) {
+      return new Date(b.createdAt || b.date || 0).getTime() - new Date(a.createdAt || a.date || 0).getTime();
+    });
+  }
+  function myLogScoresHTML(r) {
+    var axes = [['taste', 'axisTaste'], ['service', 'axisService'], ['hygiene', 'axisHygiene']];
+    return axes.map(function (a) {
+      return '<span class="mini" data-axis="' + a[0] + '"><i></i>' + esc(t(a[1])) + ' ' + esc(fmtScore(r[a[0]])) + '</span>';
+    }).join('');
+  }
+  function myLogItemHTML(r) {
+    var place = findPlace(r.placeId);
+    var name = place ? loc(place.name) : '';
+    var region = place ? (loc(place.region) || loc(place.area)) : '';
+    var when = fmtDate(r.createdAt || r.date);
+    var chips = (place ? '<span class="meta-chip meta-cat" data-cat="' + esc(place.category) + '">' + esc(catLabel(place.category)) + '</span>' : '') +
+      (region ? '<span class="meta-chip meta-area">' + esc(region) + '</span>' : '');
+    var openBtn = place
+      ? '<button type="button" class="btn-sm btn-plain mylog-open" data-log-open="' + esc(place.id) + '" aria-label="' +
+        esc(t('myLogShowAria', { place: name })) + '">' + esc(t('myLogShowPlace')) + '</button>'
+      : '';
+    return '<li class="mylog-item" data-log-item="' + esc(r.id) + '">' +
+      '<div class="mylog-item-head">' +
+        '<h3 class="mylog-name">' + esc(name || loc(r.memo)) + '</h3>' +
+        '<span class="mylog-date">' + esc(when) + '</span>' +
+      '</div>' +
+      (chips ? '<div class="place-meta">' + chips + '</div>' : '') +
+      '<div class="mini-scores mylog-scores">' + myLogScoresHTML(r) + '</div>' +
+      '<p class="mylog-memo">' + esc(loc(r.memo)) + '</p>' +
+      (openBtn ? '<div class="mylog-actions">' + openBtn + '</div>' : '') +
+    '</li>';
+  }
+  function renderMyLog() {
+    var list = myLogReviews();
+    var n = list.length;
+    if (els.myLogTotal) els.myLogTotal.textContent = t('myLogCount', { n: n });
+    if (els.myLogBtn) els.myLogBtn.setAttribute('aria-label', t('myLogAria', { n: n }));
+    if (els.myLogList) {
+      els.myLogList.innerHTML = n ? list.map(myLogItemHTML).join('') : '';
+      els.myLogList.hidden = n === 0;
+    }
+    if (els.myLogEmpty) els.myLogEmpty.hidden = n > 0;
+  }
+  function openPlaceFromLog(id) {
+    var place = findPlace(id);
+    if (!place) return;
+    cancelSearchRender();
+    state.q = '';
+    els.q.value = '';
+    els.qClear.hidden = true;
+    state.category = 'all';
+    state.area = 'all';
+    state.sort = 'latest';
+    state.openReviews[id] = true;
+    renderChips();
+    setView('list');
+    renderFeed();
+    var card = findCardEl(id);
+    if (card) {
+      card.classList.add('just-added');
+      window.setTimeout(function () { card.classList.remove('just-added'); }, 1800);
+      try { card.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) { try { card.scrollIntoView(); } catch (e2) {} }
+      var revBtn = card.querySelector('.act-reviews');
+      if (revBtn) { try { revBtn.focus({ preventScroll: true }); } catch (e3) { try { revBtn.focus(); } catch (e4) {} } }
+    }
   }
 
   /* ------------------------------ comments ------------------------------ */
@@ -777,7 +914,7 @@
     var likeAria = t(liked ? 'likeOnAria' : 'likeOffAria', { place: name });
     var cmtAria = t(cmtOpen ? 'commentsOpenAria' : 'commentsClosedAria', { place: name });
 
-    var meta = '<span class="meta-chip meta-cat">' + esc(catLabel(place.category)) + '</span>' +
+    var meta = '<span class="meta-chip meta-cat" data-cat="' + esc(place.category) + '">' + esc(catLabel(place.category)) + '</span>' +
       (regionLabel ? '<span class="meta-chip meta-area">' + esc(regionLabel) + '</span>' : '') +
       '<span class="meta-chip meta-direct">' + esc(t('badgeDirect')) + '</span>';
 
@@ -815,6 +952,7 @@
       '<header class="card-head"><div><h3 class="place-name">' + esc(name) + '</h3><div class="place-meta">' + meta + '</div></div></header>' +
       address +
       '<div class="metrics"><div class="radar">' + radarSVG(m) + '</div><div class="bars">' + barsHTML(m) + '</div></div>' +
+      latestDateHTML(m) +
       (latestMemo ? '<p class="latest-memo"><span class="latest-memo-text">' + esc(latestMemo) + '</span></p>' : '') +
       facts +
       mapRowHTML(place) +
@@ -871,6 +1009,11 @@
   function renderFeed() {
     var all = getAllPlaces();
     renderStats(all);
+    if (els.myLogCount) {
+      var myN = state.userReviews.length;
+      els.myLogCount.textContent = String(myN);
+      els.myLogCount.hidden = myN === 0;
+    }
     var list = visiblePlaces(all);
     if (list.length !== all.length) {
       els.shownCount.hidden = false;
@@ -901,6 +1044,7 @@
     nodes = document.querySelectorAll('[data-i18n-aria]');
     for (var k = 0; k < nodes.length; k++) nodes[k].setAttribute('aria-label', t(nodes[k].getAttribute('data-i18n-aria')));
     if (els.themeBtn) els.themeBtn.setAttribute('aria-label', t(state.theme === 'dark' ? 'themeToLight' : 'themeToDark'));
+    if (els.myLogBtn) els.myLogBtn.setAttribute('aria-label', t('myLogAria', { n: state.userReviews.length }));
     renderSheetControls();
     updateMemoCount();
   }
@@ -992,10 +1136,9 @@
 
   function saveReview(data) {
     var all = getAllPlaces();
-    function norm(s) { return String(s || '').trim().toLowerCase().replace(/\s+/g, ''); }
     var existing = null;
     for (var i = 0; i < all.length; i++) {
-      if (norm(all[i].name && all[i].name.ko) === norm(data.name)) { existing = all[i]; break; }
+      if (nameMatches(all[i].name, data.name)) { existing = all[i]; break; }
     }
     var placeId;
     if (existing) {
@@ -1011,7 +1154,9 @@
         id: placeId, category: data.category, address: '', phone: '', price: null,
         lat: data.lat != null ? data.lat : null, lng: data.lng != null ? data.lng : null,
         naverUrl: null, kakaoUrl: null, googleUrl: null, baseLikes: 0,
-        name: { ko: data.name }, area: { ko: data.region || '' }, region: { ko: data.region || '' },
+        name: localizedInput(data.name, state.locale),
+        area: localizedInput(data.region || '', state.locale),
+        region: localizedInput(data.region || '', state.locale),
         menu: { ko: '' }, hours: { ko: '' }, userCreated: true, createdAt: new Date().toISOString()
       });
       writeJSON(KEYS.places, state.userPlaces);
@@ -1019,11 +1164,12 @@
     state.userReviews.push({
       id: uid('r'), placeId: placeId,
       taste: data.scores.taste, service: data.scores.service, hygiene: data.scores.hygiene,
-      memo: data.memo, createdAt: new Date().toISOString()
+      memo: localizedInput(data.memo, state.locale), createdAt: new Date().toISOString()
     });
     writeJSON(KEYS.reviews, state.userReviews);
 
     /* 저장 즉시 보이도록 검색·필터를 풀고 최신 정렬로 전환 */
+    cancelSearchRender();
     state.q = '';
     els.q.value = '';
     els.qClear.hidden = true;
@@ -1034,22 +1180,40 @@
 
     closeSheet();
     renderChips();
+    if (state.view !== 'list') setView('list');
     renderFeed();
     showToast(t('savedToast'));
 
-    var card = els.feedList.querySelector('[data-card="' + placeId + '"]');
+    var card = findCardEl(placeId);
     if (card) {
       card.classList.add('just-added');
       window.setTimeout(function () { card.classList.remove('just-added'); }, 1800);
       try { card.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) { try { card.scrollIntoView(); } catch (e2) {} }
+      var revBtn = card.querySelector('.act-reviews');
+      if (revBtn) { try { revBtn.focus({ preventScroll: true }); } catch (e3) { try { revBtn.focus(); } catch (e4) {} } }
     }
   }
 
   /* ------------------------------ comments actions ------------------------------ */
+  function findCardEl(id) {
+    var cards = els.feedList ? els.feedList.children : [];
+    for (var i = 0; i < cards.length; i++) {
+      if (cards[i].getAttribute('data-card') === id) return cards[i];
+    }
+    return null;
+  }
+  function focusCommentArea(placeId) {
+    var input = document.getElementById('c-input-' + placeId);
+    if (input) { try { input.focus(); } catch (e) {} return; }
+    var card = findCardEl(placeId);
+    var btn = card ? card.querySelector('[data-act="comments"]') : null;
+    if (btn) { try { btn.focus(); } catch (e2) {} }
+  }
   function refreshComments(placeId) {
     var box = document.getElementById('comments-' + placeId);
     if (box) box.innerHTML = commentsHTML(placeId);
-    var cnt = els.feedList.querySelector('[data-act="comments"][data-id="' + placeId + '"] [data-comment-count]');
+    var card = findCardEl(placeId);
+    var cnt = card ? card.querySelector('[data-act="comments"] [data-comment-count]') : null;
     if (cnt) cnt.textContent = String((state.comments[placeId] || []).length);
   }
   function clearPendingTimer() {
@@ -1060,15 +1224,15 @@
     state.comments[placeId].push({ id: uid('c'), text: text, at: new Date().toISOString() });
     writeJSON(KEYS.comments, state.comments);
     refreshComments(placeId);
-    var input = document.getElementById('c-input-' + placeId);
-    if (input) input.focus();
+    focusCommentArea(placeId);
     showToast(t('commentAdded'));
   }
   function armCommentDelete(placeId, cid) {
     clearPendingTimer();
     state.pendingDelete = { placeId: placeId, commentId: cid };
     refreshComments(placeId);
-    var yes = els.feedList.querySelector('#comments-' + placeId + ' [data-act="comment-del-yes"]');
+    var box = document.getElementById('comments-' + placeId);
+    var yes = box ? box.querySelector('[data-act="comment-del-yes"]') : null;
     if (yes) yes.focus();
     state.pendingTimer = window.setTimeout(function () { disarmCommentDelete(placeId); }, 6000);
   }
@@ -1078,8 +1242,7 @@
     var pid = state.pendingDelete.placeId;
     state.pendingDelete = null;
     refreshComments(pid);
-    var input = document.getElementById('c-input-' + pid);
-    if (input) input.focus();
+    focusCommentArea(pid);
   }
   function deleteComment(placeId, cid) {
     clearPendingTimer();
@@ -1089,8 +1252,7 @@
     state.pendingDelete = null;
     writeJSON(KEYS.comments, state.comments);
     refreshComments(placeId);
-    var input = document.getElementById('c-input-' + placeId);
-    if (input) input.focus();
+    focusCommentArea(placeId);
     showToast(t('commentDeleted'));
   }
 
@@ -1145,20 +1307,9 @@
 
   /* ------------------------------ events ------------------------------ */
   function bindEvents() {
-    els.q.addEventListener('input', function () {
-      state.q = els.q.value;
-      els.qClear.hidden = !els.q.value;
-      if (state.searchTimer) window.clearTimeout(state.searchTimer);
-      state.searchTimer = window.setTimeout(function () { state.searchTimer = null; renderFeed(); }, 160);
-    });
-    els.qClear.addEventListener('click', function () {
-      if (state.searchTimer) { window.clearTimeout(state.searchTimer); state.searchTimer = null; }
-      els.q.value = '';
-      state.q = '';
-      els.qClear.hidden = true;
-      renderFeed();
-      els.q.focus();
-    });
+    els.q.addEventListener('input', searchInputHandler);
+    els.q.addEventListener('compositionend', searchCompositionEndHandler);
+    els.qClear.addEventListener('click', searchClearHandler);
 
     els.catChips.addEventListener('click', function (e) {
       var btn = e.target.closest('button[data-cat]');
@@ -1189,6 +1340,21 @@
       if (!btn) return;
       setView(btn.getAttribute('data-view'));
     });
+    if (els.myLogBtn) {
+      els.myLogBtn.addEventListener('click', function () {
+        setView(state.view === 'log' ? 'list' : 'log');
+      });
+    }
+    if (els.myLogList) {
+      els.myLogList.addEventListener('click', function (e) {
+        var btn = e.target.closest ? e.target.closest('[data-log-open]') : null;
+        if (!btn) return;
+        openPlaceFromLog(btn.getAttribute('data-log-open'));
+      });
+    }
+    if (els.myLogWrite) {
+      els.myLogWrite.addEventListener('click', function () { openSheet(); });
+    }
     els.mapFitBtn.addEventListener('click', function () { fitMapBounds(true); });
     els.mapLocBtn.addEventListener('click', locateMe);
     els.mapEmptyReset.addEventListener('click', resetFilters);
@@ -1209,6 +1375,7 @@
       applyStaticI18n();
       renderChips();
       renderFeed();
+      if (state.view === 'log') renderMyLog();
     });
 
     els.themeBtn.addEventListener('click', function () {
@@ -1434,7 +1601,11 @@
       pickOk: document.getElementById('pickOk'), pickCancel: document.getElementById('pickCancel'),
       pickCross: document.getElementById('pickCross'), fLat: document.getElementById('fLat'),
       fLng: document.getElementById('fLng'), errCoordPair: document.getElementById('errCoordPair'),
-      errCoordRange: document.getElementById('errCoordRange'), fPickOnMap: document.getElementById('fPickOnMap')
+      errCoordRange: document.getElementById('errCoordRange'), fPickOnMap: document.getElementById('fPickOnMap'),
+      myLogBtn: document.getElementById('myLogBtn'), myLogCount: document.getElementById('myLogCount'),
+      myLogSec: document.getElementById('myLogSec'), myLogList: document.getElementById('myLogList'),
+      myLogEmpty: document.getElementById('myLogEmpty'), myLogTotal: document.getElementById('myLogTotal'),
+      myLogWrite: document.getElementById('myLogWrite')
     };
 
     state.locale = detectLocale();
@@ -1446,6 +1617,7 @@
     applyStaticI18n();
     renderChips();
     renderFeed();
+    if (els.myLogSec) renderMyLog();
     bindEvents();
     registerSW();
   }

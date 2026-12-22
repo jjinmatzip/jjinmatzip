@@ -153,7 +153,17 @@ window.JJIN_I18N = {
     "fieldLngPh": "경도 126.752455",
     "fieldPickOnMap": "지도에서 고르기",
     "errCoordPair": "위도와 경도를 함께 적어 주세요.",
-    "errCoordRange": "위도는 -90~90, 경도는 -180~180 사이로 적어 주세요."
+    "errCoordRange": "위도는 -90~90, 경도는 -180~180 사이로 적어 주세요.",
+    "myLog": "내 기록",
+    "myLogAria": "내 기록 {n}개 보기",
+    "myLogSub": "이 기기에 내가 남긴 리뷰만 모았어요.",
+    "myLogCount": "리뷰 {n}개",
+    "myLogEmpty": "작성한 리뷰가 없어요",
+    "myLogEmptyDesc": "리뷰 쓰기로 첫 기록을 남겨 보세요.",
+    "myLogShowPlace": "가게 보기",
+    "myLogShowAria": "{place} 카드로 이동",
+    "latestReview": "최신 리뷰 {date}",
+    "catOmakase": "오마카세"
   },
   "en": {
     "brand": "찐맛집",
@@ -278,7 +288,17 @@ window.JJIN_I18N = {
     "fieldLngPh": "Longitude 126.752455",
     "fieldPickOnMap": "Pick on map",
     "errCoordPair": "Please enter both latitude and longitude.",
-    "errCoordRange": "Latitude must be -90 to 90, longitude -180 to 180."
+    "errCoordRange": "Latitude must be -90 to 90, longitude -180 to 180.",
+    "myLog": "My log",
+    "myLogAria": "View my log ({n})",
+    "myLogSub": "Only the reviews you've left on this device.",
+    "myLogCount": "{n} reviews",
+    "myLogEmpty": "No reviews written yet",
+    "myLogEmptyDesc": "Tap Write a review to add your first entry.",
+    "myLogShowPlace": "View place",
+    "myLogShowAria": "Go to the {place} card",
+    "latestReview": "Latest review {date}",
+    "catOmakase": "Omakase"
   },
   "ja": {
     "brand": "찐맛집",
@@ -364,7 +384,7 @@ window.JJIN_I18N = {
     "menuLabel": "看板メニュー",
     "catKorean": "韓国料理",
     "catJapanese": "日本料理",
-    "catChinese": "中華料理",
+    "catChinese": "中華",
     "catWestern": "洋食",
     "catCafe": "カフェ",
     "catBunsik": "軽食",
@@ -403,7 +423,17 @@ window.JJIN_I18N = {
     "fieldLngPh": "経度 126.752455",
     "fieldPickOnMap": "地図から選ぶ",
     "errCoordPair": "緯度と経度を両方入力してください。",
-    "errCoordRange": "緯度は -90〜90、経度は -180〜180 の範囲で入力してください。"
+    "errCoordRange": "緯度は -90〜90、経度は -180〜180 の範囲で入力してください。",
+    "myLog": "自分の記録",
+    "myLogAria": "自分の記録 {n}件を見る",
+    "myLogSub": "この端末で自分が残したレビューだけを集めました。",
+    "myLogCount": "レビュー {n}件",
+    "myLogEmpty": "まだ書いたレビューがありません",
+    "myLogEmptyDesc": "「レビューを書く」から最初の記録を残してみましょう。",
+    "myLogShowPlace": "お店を見る",
+    "myLogShowAria": "{place}のカードへ移動",
+    "latestReview": "最新レビュー {date}",
+    "catOmakase": "おまかせ"
   },
   "zh-TW": {
     "brand": "찐맛집",
@@ -528,7 +558,17 @@ window.JJIN_I18N = {
     "fieldLngPh": "經度 126.752455",
     "fieldPickOnMap": "在地圖上選取",
     "errCoordPair": "請同時輸入緯度和經度。",
-    "errCoordRange": "緯度需在 -90~90、經度在 -180~180 之間。"
+    "errCoordRange": "緯度需在 -90~90、經度在 -180~180 之間。",
+    "myLog": "我的紀錄",
+    "myLogAria": "查看我的紀錄（{n} 則）",
+    "myLogSub": "只彙整你在這台裝置留下的評論。",
+    "myLogCount": "評論 {n}則",
+    "myLogEmpty": "還沒有寫過評論",
+    "myLogEmptyDesc": "點「寫評論」留下第一筆紀錄吧。",
+    "myLogShowPlace": "查看店家",
+    "myLogShowAria": "前往 {place} 卡片",
+    "latestReview": "最新評論 {date}",
+    "catOmakase": "無菜單料理"
   },
   "de": {
     "brand": "찐맛집",
@@ -653,6 +693,16 @@ window.JJIN_I18N = {
     "fieldLngPh": "Längengrad 126.752455",
     "fieldPickOnMap": "Auf der Karte wählen",
     "errCoordPair": "Bitte Breiten- und Längengrad zusammen eingeben.",
-    "errCoordRange": "Breitengrad -90 bis 90, Längengrad -180 bis 180."
+    "errCoordRange": "Breitengrad -90 bis 90, Längengrad -180 bis 180.",
+    "myLog": "Meine Einträge",
+    "myLogAria": "Meine Einträge ansehen ({n})",
+    "myLogSub": "Nur die Bewertungen, die du auf diesem Gerät hinterlassen hast.",
+    "myLogCount": "{n} Bewertungen",
+    "myLogEmpty": "Noch keine Bewertungen geschrieben",
+    "myLogEmptyDesc": "Tippe auf 'Bewertung schreiben', um deinen ersten Eintrag anzulegen.",
+    "myLogShowPlace": "Ort ansehen",
+    "myLogShowAria": "Zur Karte von {place}",
+    "latestReview": "Neueste Bewertung: {date}",
+    "catOmakase": "Omakase"
   }
 };
