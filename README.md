@@ -3,6 +3,10 @@
 종합 별점 없이 **맛 · 서비스 · 위생** 세 축만 따로 기록하는 모바일 맛집 지도(PWA).
 프레임워크·외부 CDN 없이 순수 HTML/CSS/JS로만 동작한다.
 
+> **라이브 주소 (GitHub Pages):** https://wlllrc70-create.github.io/jjinmatjip/
+>
+> 휴대폰에서 위 주소를 열고 **홈 화면에 추가**하면 앱처럼 설치됩니다(HTTPS + 서비스 워커 오프라인 캐시).
+
 ## 핵심 기능
 - **3축 분리 리뷰**: 가게별 3축 평균을 레이더 SVG + 막대 3개로 표시(종합 별점 없음).
 - **지도 3종 버튼**: 네이버지도 · 카카오맵 · 구글 지도.
@@ -23,8 +27,7 @@
 | `data.js` | 시드 맛집 4곳(실측 좌표·지도 링크·5개국어 이름/메뉴/메모) |
 | `i18n.js` | 5개국어 UI 사전 (gpt-4o-mini 번역 + 검수) |
 | `manifest.json`, `sw.js`, `icons/` | PWA 구성 |
-| `DEPLOY_GUIDE.md` | Cloudflare Pages/GitHub Pages 무료 배포 · Supabase 전환 설계 · Capacitor 안드로이드 포장 |
-| `verify_pwa_home.png`, `verify_pwa_en.png` | 390×844 검증 스크린샷 |
+| `.nojekyll`, `_headers` | GitHub Pages 그대로 서빙 / Cloudflare Pages 캐시 헤더(무시됨) |
 
 ## 로컬 실행
 ```bash
@@ -34,11 +37,7 @@ python3 -m http.server 8080     # http://localhost:8080
 서비스 워커·PWA 설치는 `localhost` 또는 HTTPS에서만 동작한다.
 
 ## 검증 (로컬 QA)
-```bash
-python3 work/jjinmatjip-pwa-verify/verify.py
-# 결과 요약: work/jjinmatjip-pwa-verify/verify_report.txt
-```
-Playwright Chromium으로 390×844(라이트/다크)와 1280×800을 검사한다: 콘솔/페이지 에러 0, 가로 넘침 0, manifest·SW·오프라인 캐시, 5개국어 지도 버튼 순서, 좋아요·댓글·리뷰 작성·검색·정렬 회귀.
+로컬 검증은 Playwright Chromium으로 390×844(라이트/다크)와 1280×800을 검사한다: 콘솔/페이지 에러 0, 가로 넘침 0, manifest·SW·오프라인 캐시, 5개국어 지도 버튼 순서, 좋아요·댓글·리뷰 작성·검색·정렬 회귀. 검증 스크립트·스크린샷은 저장소에 포함하지 않는다.
 
 ## 저장 키 (`localStorage`)
 `jjinmatjip.v1.places` · `reviews` · `liked` · `comments` · `locale` · `theme`
