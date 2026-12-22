@@ -3,7 +3,7 @@
 종합 별점 없이 **맛 · 서비스 · 위생** 세 축만 따로 기록하는 모바일 맛집 지도(PWA).
 프레임워크·외부 CDN 없이 순수 HTML/CSS/JS로만 동작한다.
 
-> **라이브 주소 (GitHub Pages):** https://wlllrc70-create.github.io/jjinmatjip/
+> **라이브 주소 (GitHub Pages):** https://wlllrc70-create.github.io/jjinmatzip/
 >
 > 휴대폰에서 위 주소를 열고 **홈 화면에 추가**하면 앱처럼 설치됩니다(HTTPS + 서비스 워커 오프라인 캐시).
 
