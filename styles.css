@@ -524,10 +524,191 @@ textarea.inp { min-height: 86px; resize: vertical; }
 
 .noscript { padding: 20px 16px; text-align: center; font-size: 13px; color: var(--quiet); }
 
+/* ---------- view toggle (목록 · 지도) ---------- */
+.view-bar { margin: 0 0 16px; }
+.view-seg {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px;
+  background: var(--fill); border-radius: 15px; padding: 4px;
+}
+.view-seg button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  height: 44px; padding: 0 8px; border: 0; border-radius: 11px;
+  background: transparent; color: var(--quiet); font-size: 13px; font-weight: 800;
+  white-space: nowrap; cursor: pointer;
+  transition: background-color .15s ease, color .15s ease;
+}
+.view-seg button .glyph { width: 18px; height: 18px; }
+.view-seg button:active { transform: scale(.97); }
+.view-seg button[aria-checked="true"] {
+  background: var(--card); color: var(--text);
+  box-shadow: 0 1px 2px rgba(60, 30, 0, .10), 0 4px 12px -8px rgba(60, 30, 0, .35);
+}
+html[data-theme="dark"] .view-seg button[aria-checked="true"] { box-shadow: 0 1px 2px rgba(0, 0, 0, .5); }
+
+/* ---------- card representative photo / loop video ---------- */
+.card-media {
+  position: relative; margin: -18px -18px 14px; aspect-ratio: 4 / 3; overflow: hidden;
+  border-radius: calc(var(--radius-card) - 1px) calc(var(--radius-card) - 1px) 0 0;
+  background: var(--fill);
+}
+.card-photo, .card-loop { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+.card-media .card-photo { transition: opacity .3s ease; }
+.card-loop { opacity: 0; transition: opacity .3s ease; pointer-events: none; }
+.card-media.is-playing .card-loop { opacity: 1; }
+.card-media.is-playing .card-photo { opacity: 0; }
+.card-media .media-ph {
+  display: none; position: absolute; inset: 0; place-items: center; color: var(--faint);
+  background: linear-gradient(135deg, var(--fill-2), var(--fill));
+}
+.card-media .media-ph .glyph { width: 44px; height: 44px; opacity: .7; }
+.card-media.is-broken .card-photo, .card-media.is-broken .card-loop { display: none; }
+.card-media.is-broken .media-ph { display: grid; }
+.card-media.no-loop .card-loop { display: none; }
+
+/* ---------- interactive map ---------- */
+.map-sec { margin: 0 0 22px; }
+.map-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+.map-count { font-size: 12.5px; font-weight: 700; color: var(--faint); }
+.map-bar-btns { display: flex; gap: 6px; margin-left: auto; }
+.map-tool {
+  display: inline-flex; align-items: center; gap: 5px; height: 40px; padding: 0 12px;
+  border-radius: 999px; border: 1px solid var(--line); background: var(--card); color: var(--text);
+  font-size: 12.5px; font-weight: 800; white-space: nowrap; cursor: pointer; box-shadow: var(--shadow-soft);
+}
+.map-tool .glyph { width: 16px; height: 16px; }
+.map-tool:active { transform: scale(.97); }
+.map-tool:disabled { opacity: .55; }
+
+.map-box {
+  position: relative; border-radius: var(--radius-card); overflow: hidden;
+  border: 1px solid var(--line); background: var(--fill); box-shadow: var(--shadow);
+}
+.map-canvas {
+  width: 100%; height: 480px;
+  height: clamp(420px, calc(100dvh - 220px), 760px);
+  background: var(--fill);
+}
+
+.pick-bar {
+  display: flex; align-items: center; gap: 6px 10px; flex-wrap: wrap;
+  margin-bottom: 8px; padding: 10px 12px; border-radius: 16px;
+  background: var(--card); border: 1.5px solid var(--key); box-shadow: var(--shadow-soft);
+}
+.pick-hint { flex: 1 1 100%; font-size: 12.5px; font-weight: 800; color: var(--text); line-height: 1.45; }
+.pick-coords { font-size: 12px; font-weight: 800; color: var(--faint); font-variant-numeric: tabular-nums; }
+.pick-actions { display: flex; gap: 6px; margin-left: auto; }
+.pick-ok { background: var(--key); color: var(--on-key); }
+.pick-ok:active { transform: scale(.98); }
+
+.pick-cross {
+  position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; margin: -23px 0 0 -23px;
+  z-index: 650; pointer-events: none;
+}
+.pick-cross::before {
+  content: ''; position: absolute; inset: 0; border-radius: 999px; border: 3px solid var(--key);
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, .9), 0 4px 10px rgba(0, 0, 0, .25);
+}
+.pick-cross::after {
+  content: ''; position: absolute; left: 50%; top: 50%; width: 10px; height: 10px;
+  margin: -5px 0 0 -5px; border-radius: 999px; background: var(--key); box-shadow: 0 0 0 2px #fff;
+}
+
+.map-notice {
+  position: absolute; top: 10px; left: 50%; transform: translateX(-50%); z-index: 650;
+  width: max-content; max-width: calc(100% - 100px); padding: 8px 12px; border-radius: 14px;
+  background: var(--toast-bg); color: var(--toast-ink); font-size: 11.5px; font-weight: 800;
+  line-height: 1.45; text-align: center; box-shadow: var(--shadow-soft);
+}
+.map-empty, .map-fallback {
+  position: absolute; inset: 0; z-index: 660; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 8px; padding: 24px 20px;
+  text-align: center; background: var(--card);
+}
+.map-empty h2 { font-size: 17px; font-weight: 800; letter-spacing: -0.02em; }
+.map-empty p, .map-fallback p { max-width: 280px; font-size: 13px; line-height: 1.55; color: var(--quiet); }
+.map-empty .btn-ghost, .map-fallback .btn-ghost { margin-top: 6px; }
+
+/* Leaflet 테마 맞춤 */
+.map-canvas.leaflet-container { font-family: inherit; font-size: 13px; background: var(--fill); }
+.map-canvas .leaflet-control-attribution { background: var(--card); color: var(--faint); font-size: 10px; padding: 1px 6px; border-radius: 0 10px 0 0; }
+.map-canvas .leaflet-control-attribution a { color: var(--quiet); }
+.map-canvas .leaflet-bar { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; box-shadow: var(--shadow-soft); }
+.map-canvas .leaflet-bar a, .map-canvas .leaflet-bar a:hover { width: 40px; height: 40px; line-height: 40px; background: var(--card); color: var(--text); border-bottom-color: var(--line); font-size: 19px; }
+.map-canvas .leaflet-bar a:hover { background: var(--fill); }
+.map-canvas .leaflet-bar a.leaflet-disabled { background: var(--fill); color: var(--faint); }
+html[data-theme="dark"] .map-canvas .leaflet-tile-pane { filter: invert(0.92) hue-rotate(180deg) brightness(0.95) contrast(0.9); }
+
+/* 3축 평균 점수 핀 */
+.jj-pin-wrap { background: transparent !important; border: 0 !important; }
+.jj-pin-wrap:focus-visible { outline: none; }
+.jj-pin-wrap:focus-visible .jj-pin { box-shadow: 0 0 0 3px var(--focus), 0 6px 14px -6px rgba(20, 10, 0, .6); }
+.jj-pin {
+  position: absolute; left: 1px; top: 1px; width: 44px; height: 44px; border-radius: 999px;
+  display: grid; place-items: center;
+  background: var(--key); color: var(--on-key);
+  border: 2.5px solid #FFFFFF;
+  box-shadow: 0 6px 14px -6px rgba(20, 10, 0, .6), 0 1px 3px rgba(20, 10, 0, .3);
+  font-size: 14.5px; font-weight: 800; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; line-height: 1;
+  transition: transform .16s ease, background-color .16s ease;
+}
+.jj-pin::after {
+  content: ''; position: absolute; left: 50%; top: 100%; transform: translate(-50%, -1px);
+  width: 14px; height: 9px; background: var(--key);
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+  transition: background-color .16s ease;
+}
+.jj-pin-wrap.is-active { z-index: 700 !important; }
+.jj-pin-wrap.is-active .jj-pin { transform: scale(1.13); background: var(--charcoal); color: var(--on-charcoal); }
+.jj-pin-wrap.is-active .jj-pin::after { background: var(--charcoal); }
+
+/* 핀 클릭 팝업 */
+.jj-popup .leaflet-popup-content-wrapper { background: var(--card); color: var(--text); border: 1px solid var(--line); border-radius: 18px; box-shadow: var(--shadow); }
+.jj-popup .leaflet-popup-content { margin: 0; line-height: 1.45; font-size: 13px; }
+.jj-popup .leaflet-popup-tip { background: var(--card); }
+.jj-popup a.leaflet-popup-close-button {
+  top: 7px; right: 7px; width: 34px; height: 34px; padding: 0; z-index: 5;
+  display: grid; place-items: center; border-radius: 999px; background: var(--card); color: var(--quiet);
+  font-size: 20px; line-height: 1; box-shadow: 0 1px 3px rgba(0, 0, 0, .18);
+}
+.jj-popup a.leaflet-popup-close-button:hover { background: var(--fill); color: var(--text); }
+.jj-pop-photo { position: relative; aspect-ratio: 16 / 9; overflow: hidden; background: var(--fill); border-radius: 17px 17px 0 0; }
+.jj-pop-photo img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.jj-pop-photo.is-broken { display: none; }
+.jj-pop { display: flex; flex-direction: column; gap: 8px; padding: 13px 15px 14px; word-break: keep-all; }
+.jj-pop-meta { display: inline-flex; align-self: flex-start; align-items: center; height: 22px; padding: 0 8px; border-radius: 999px; background: var(--fill); color: var(--quiet); font-size: 11px; font-weight: 800; white-space: nowrap; }
+.jj-pop-name { font-size: 16.5px; line-height: 1.3; font-weight: 800; letter-spacing: -0.02em; padding-right: 22px; overflow-wrap: anywhere; }
+.jj-pop-axes { display: flex; flex-wrap: wrap; gap: 4px 9px; }
+.jj-pop-memo { font-size: 12.5px; line-height: 1.5; color: var(--quiet); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; overflow-wrap: anywhere; }
+.jj-pop .map-row { margin-top: 2px; gap: 5px; }
+.jj-pop .map-btn { min-height: 40px; font-size: 11.5px; gap: 4px; padding: 0 2px; }
+.jj-pop .map-btn .glyph { width: 14px; height: 14px; }
+.jj-pop .map-mark { font-size: 12px; }
+.jj-pop-detail {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; width: 100%; height: 42px;
+  border: 0; border-radius: 12px; background: var(--charcoal); color: var(--on-charcoal);
+  font-size: 13px; font-weight: 800; cursor: pointer;
+}
+.jj-pop-detail .glyph { width: 17px; height: 17px; }
+.jj-pop-detail:active { transform: scale(.98); }
+
+/* 좌표 입력 (선택) */
+.fhint { font-size: 12px; line-height: 1.5; color: var(--faint); }
+.coord-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.coord-inp { display: block; min-width: 0; }
+.coord-inp .inp { font-variant-numeric: tabular-nums; }
+.coord-pick {
+  align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; height: 42px; padding: 0 14px;
+  border-radius: 999px; border: 1.5px solid var(--line-strong); background: var(--card); color: var(--text);
+  font-size: 12.5px; font-weight: 800; cursor: pointer;
+}
+.coord-pick .glyph { width: 16px; height: 16px; }
+.coord-pick:active { transform: scale(.97); }
+
 /* ---------- narrow phones (≤ 360px) ---------- */
 @media (max-width: 370px) {
   .wrap { padding-left: 12px; padding-right: 12px; }
   .card { padding: 16px 14px 8px; }
+  .card-media { margin: -16px -14px 12px; }
   .metrics { grid-template-columns: 104px minmax(0, 1fr); gap: 8px; }
   .map-btn { font-size: 11.5px; gap: 3px; }
   .act { font-size: 12px; gap: 3px; }

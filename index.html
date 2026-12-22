@@ -14,7 +14,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="찐맛집">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<link rel="stylesheet" href="./styles.css">
+<link rel="stylesheet" href="./vendor/leaflet.css?v=1.9.4">
+<link rel="stylesheet" href="./styles.css?v=2">
 <script>
   /* 첫 페인트 전에 테마 적용 (깜빡임 방지) */
   (function () {
@@ -28,9 +29,10 @@
     if (m) m.setAttribute('content', t === 'dark' ? '#12100E' : '#FBF6EE');
   })();
 </script>
-<script src="./i18n.js" defer></script>
-<script src="./data.js" defer></script>
-<script src="./app.js" defer></script>
+<script src="./i18n.js?v=2" defer></script>
+<script src="./data.js?v=2" defer></script>
+<script src="./vendor/leaflet.js?v=1.9.4" defer></script>
+<script src="./app.js?v=2" defer></script>
 </head>
 <body>
 
@@ -49,6 +51,9 @@
   <symbol id="i-bowl" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11.5h16a8 8 0 0 1-16 0z"/><path d="M9 7.5c0-1.5 1-1.6 1-3M13 7.5c0-1.5 1-1.6 1-3"/><path d="M7.5 21h9"/></g></symbol>
   <symbol id="i-trash" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16"/><path d="M9.5 7V4.8h5V7"/><path d="m6.5 7 .9 12.5h9.2L17.5 7"/><path d="M10 11v5M14 11v5"/></g></symbol>
   <symbol id="i-list" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 6.5H19M8.5 12H19M8.5 17.5H19"/><circle cx="4.8" cy="6.5" r=".95" fill="currentColor" stroke="none"/><circle cx="4.8" cy="12" r=".95" fill="currentColor" stroke="none"/><circle cx="4.8" cy="17.5" r=".95" fill="currentColor" stroke="none"/></g></symbol>
+  <symbol id="i-map" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4.5 3.5 6.8v12.7L9 17.2l6 2.3 5.5-2.3V4.5L15 6.8 9 4.5z"/><path d="M9 4.5v12.7M15 6.8v12.7"/></g></symbol>
+  <symbol id="i-fit" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></g></symbol>
+  <symbol id="i-locate" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="1.7" fill="currentColor" stroke="none"/><path d="M12 2.5V5M12 19v2.5M2.5 12H5M19 12h2.5"/></g></symbol>
 </svg>
 
 <header class="topbar">
@@ -118,6 +123,55 @@
     </div>
   </section>
 
+  <div class="view-bar">
+    <div class="view-seg" id="viewSeg" role="radiogroup" aria-label="보기 방식" data-i18n-aria="viewLabel">
+      <button type="button" role="radio" data-view="list" aria-checked="true">
+        <svg class="glyph" aria-hidden="true"><use href="#i-list"></use></svg><span data-i18n="viewList">목록 보기</span>
+      </button>
+      <button type="button" role="radio" data-view="map" aria-checked="false">
+        <svg class="glyph" aria-hidden="true"><use href="#i-map"></use></svg><span data-i18n="viewMap">지도 보기</span>
+      </button>
+    </div>
+  </div>
+
+  <section class="map-sec" id="mapSec" hidden aria-label="맛집 지도" data-i18n-aria="mapAria">
+    <div class="map-bar">
+      <p class="map-count" id="mapCount" aria-live="polite"></p>
+      <div class="map-bar-btns">
+        <button type="button" class="map-tool" id="mapFitBtn">
+          <svg class="glyph" aria-hidden="true"><use href="#i-fit"></use></svg><span data-i18n="mapFit">전체 보기</span>
+        </button>
+        <button type="button" class="map-tool" id="mapLocBtn">
+          <svg class="glyph" aria-hidden="true"><use href="#i-locate"></use></svg><span data-i18n="mapLocate">내 위치</span>
+        </button>
+      </div>
+    </div>
+    <div class="pick-bar" id="pickBar" hidden>
+      <p class="pick-hint" data-i18n="mapPickHint">지도 중앙을 가게 위치에 맞춘 뒤 아래 버튼을 누르세요.</p>
+      <p class="pick-coords" id="pickCoords"></p>
+      <div class="pick-actions">
+        <button type="button" class="btn-sm pick-ok" id="pickOk" data-i18n="mapPickConfirm">이 위치로 정하기</button>
+        <button type="button" class="btn-sm btn-plain" id="pickCancel" data-i18n="mapPickCancel">취소</button>
+      </div>
+    </div>
+    <div class="map-box" id="mapBox">
+      <div class="map-canvas" id="mapCanvas" aria-label="맛집 위치 지도" data-i18n-aria="mapCanvasAria"></div>
+      <div class="pick-cross" id="pickCross" hidden aria-hidden="true"></div>
+      <div class="map-notice" id="mapNotice" hidden><span data-i18n="mapTileOffline">지도 배경을 불러오지 못했어요. 오프라인일 수 있지만 핀은 그대로 보여요.</span></div>
+      <div class="map-empty" id="mapEmpty" hidden>
+        <svg class="glyph empty-ico" aria-hidden="true"><use href="#i-bowl"></use></svg>
+        <h2 data-i18n="emptyTitle">조건에 맞는 맛집이 없어요</h2>
+        <p data-i18n="emptyDesc">검색어나 필터를 바꿔 보거나, 직접 다녀온 곳을 리뷰로 남겨 보세요.</p>
+        <button class="btn-ghost" id="mapEmptyReset" type="button" data-i18n="emptyReset">필터 초기화</button>
+      </div>
+      <div class="map-fallback" id="mapFallback" hidden>
+        <svg class="glyph empty-ico" aria-hidden="true"><use href="#i-map"></use></svg>
+        <p data-i18n="mapLoadFail">지도를 불러오지 못했어요. 오프라인 상태일 수 있어요.</p>
+        <button class="btn-ghost" id="mapToList" type="button" data-i18n="viewList">목록 보기</button>
+      </div>
+    </div>
+  </section>
+
   <section class="feed-sec" id="feed" aria-label="맛집 목록">
     <p class="shown" id="shownCount" aria-live="polite" hidden></p>
     <div class="feed" id="feedList"></div>
@@ -165,6 +219,28 @@
       <input class="inp" id="fRegion" type="text" maxlength="30"
              placeholder="예: 부천 송내역" data-i18n-ph="fieldRegionPh">
     </div>
+
+    <fieldset class="field coord-field">
+      <legend class="flabel" data-i18n="fieldCoord">위치 좌표 (선택)</legend>
+      <p class="fhint" data-i18n="fieldCoordHint">비워 두어도 저장돼요. 지도를 움직여 고르면 자동으로 채워져요.</p>
+      <div class="coord-row">
+        <label class="coord-inp">
+          <span class="sr-only" data-i18n="coordLat">위도</span>
+          <input class="inp" id="fLat" type="number" inputmode="decimal" step="any" min="-90" max="90"
+                 placeholder="위도 37.489112" data-i18n-ph="fieldLatPh" aria-describedby="errCoordPair errCoordRange">
+        </label>
+        <label class="coord-inp">
+          <span class="sr-only" data-i18n="coordLng">경도</span>
+          <input class="inp" id="fLng" type="number" inputmode="decimal" step="any" min="-180" max="180"
+                 placeholder="경도 126.752455" data-i18n-ph="fieldLngPh" aria-describedby="errCoordPair errCoordRange">
+        </label>
+      </div>
+      <button type="button" class="coord-pick" id="fPickOnMap">
+        <svg class="glyph" aria-hidden="true"><use href="#i-map"></use></svg><span data-i18n="fieldPickOnMap">지도에서 고르기</span>
+      </button>
+      <p class="ferr" id="errCoordPair" data-i18n="errCoordPair" hidden>위도와 경도를 함께 적어 주세요.</p>
+      <p class="ferr" id="errCoordRange" data-i18n="errCoordRange" hidden>위도는 -90~90, 경도는 -180~180 사이로 적어 주세요.</p>
+    </fieldset>
 
     <fieldset class="field">
       <legend class="flabel" data-i18n="fieldCategory">종류</legend>

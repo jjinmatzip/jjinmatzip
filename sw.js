@@ -1,15 +1,29 @@
 /* 찐맛집 PWA — 서비스 워커 (앱 셸 오프라인 캐시)
    상대 경로만 사용 → GitHub Pages 하위 경로(/repo/) 배포에서도 그대로 동작.
-   캐시 버전을 올리면 activate 단계에서 이전 캐시를 자동 삭제한다. */
-var CACHE_VERSION = 'jjinmatjip-shell-v1';
+   캐시 버전을 올리면 activate 단계에서 이전 캐시를 자동 삭제한다.
+   v2: Leaflet 로컬 vendor/ 를 셸 캐시에 포함 · 지도 타일은 외부 출처 패스스루 ·
+       루프 움짤(.mp4)은 선캐시하지 않고 패스스루(설치 속도 보호). */
+var CACHE_VERSION = 'jjinmatjip-shell-v2';
 var SHELL_FILES = [
   './',
   './index.html',
-  './styles.css',
-  './app.js',
-  './data.js',
-  './i18n.js',
+  './styles.css?v=2',
+  './app.js?v=2',
+  './data.js?v=2',
+  './i18n.js?v=2',
   './manifest.json',
+  './vendor/leaflet.css?v=1.9.4',
+  './vendor/leaflet.js?v=1.9.4',
+  './vendor/images/marker-icon.png',
+  './vendor/images/marker-icon-2x.png',
+  './vendor/images/marker-shadow.png',
+  './vendor/images/layers.png',
+  './vendor/images/layers-2x.png',
+  /* 대표사진 4곳(4:3 WebP · 장당 32~115KB)만 선캐시. 루프 움짤(473KB)은 선캐시하지 않는다. */
+  './images/wuchuujin-cover.webp',
+  './images/wonil-cover.webp',
+  './images/ilsin-cover.webp',
+  './images/jjukkumi-cover.webp',
   './icons/icon.svg',
   './icons/icon-192.png',
   './icons/icon-512.png',
@@ -40,7 +54,14 @@ self.addEventListener('fetch', function (event) {
   var req = event.request;
   if (req.method !== 'GET') return;
   var url = new URL(req.url);
+
+  /* 외부 출처(OpenStreetMap 지도 타일 등): 가로채지 않고 네트워크로 그대로 보낸다.
+     지도 타일을 캐시하면 저장 공간이 빠르게 불어나므로 패스스루(브라우저 기본 캐시에 맡김). */
   if (url.origin !== self.location.origin) return;
+
+  /* 루프 움짤(.mp4/.webm): 설치 때 선캐시하지 않는다. Range 요청이 많은 미디어라 SW가 끼어들지 않고
+     그대로 네트워크로 보낸다. 오프라인이면 <video>가 poster 대표사진으로 자연스럽게 폴백한다. */
+  if (/\.(mp4|webm)$/i.test(url.pathname)) return;
 
   /* 페이지 이동: 네트워크 우선 → 실패(오프라인) 시 캐시된 index.html */
   if (req.mode === 'navigate') {
@@ -61,7 +82,7 @@ self.addEventListener('fetch', function (event) {
     return;
   }
 
-  /* 정적 자산: 캐시 우선 → 없으면 네트워크(성공 시 캐시에 추가) */
+  /* 정적 자산(대표사진 webp 포함): 캐시 우선 → 없으면 네트워크(성공 시 캐시에 추가) */
   event.respondWith(
     caches.match(req).then(function (hit) {
       if (hit) return hit;
