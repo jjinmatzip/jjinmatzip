@@ -1,0 +1,9 @@
+# Cloudflare Pages 헤더 규칙 (GitHub Pages에서는 무시됨)
+/sw.js
+  Cache-Control: no-cache
+/manifest.json
+  Cache-Control: no-cache
+/index.html
+  Cache-Control: no-cache
+/
+  Cache-Control: no-cache

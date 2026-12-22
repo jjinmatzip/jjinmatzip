@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="찐맛집">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#2B2420"/>
+      <stop offset="1" stop-color="#141110"/>
+    </linearGradient>
+    <linearGradient id="pin" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FDB77A"/>
+      <stop offset=".55" stop-color="#F97316"/>
+      <stop offset="1" stop-color="#C2410C"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="116" fill="url(#bg)"/>
+  <circle cx="256" cy="236" r="176" fill="#F97316" opacity=".08"/>
+  <path d="M256 76c-80.5 0-146 65.5-146 146 0 104.5 146 226 146 226s146-121.5 146-226c0-80.5-65.5-146-146-146z" fill="url(#pin)"/>
+  <circle cx="256" cy="222" r="98" fill="#1B1614"/>
+  <g fill="none" stroke="#FFF7ED" stroke-width="18" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M228 170v42"/>
+    <path d="M256 170v42"/>
+    <path d="M284 170v42"/>
+    <path d="M228 210v20c0 15.5 12.5 28 28 28s28-12.5 28-28v-20"/>
+    <path d="M256 258v54"/>
+  </g>
+</svg>
