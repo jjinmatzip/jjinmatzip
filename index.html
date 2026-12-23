@@ -1,12 +1,12 @@
 <!doctype html>
-<html lang="ko" data-theme="light">
+<html lang="ko" data-theme="dark">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>찐맛집 — 맛·서비스·위생, 세 가지만 솔직하게</title>
 <meta name="description" content="종합 별점은 빼고, 직접 다녀온 맛집의 맛·서비스·위생 세 가지만 기록하는 모바일 맛집 지도. 네이버지도·카카오맵·구글맵 연결, 5개국어 지원.">
 <meta name="color-scheme" content="light dark">
-<meta name="theme-color" id="themeColorMeta" content="#FBF6EE">
+<meta name="theme-color" id="themeColorMeta" content="#12100E">
 <link rel="manifest" href="./manifest.json">
 <link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="./icons/icon-192.png">
@@ -15,24 +15,26 @@
 <meta name="apple-mobile-web-app-title" content="찐맛집">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="stylesheet" href="./vendor/leaflet.css?v=1.9.4">
-<link rel="stylesheet" href="./styles.css?v=6">
+<link rel="stylesheet" href="./styles.css?v=7">
 <script>
-  /* 첫 페인트 전에 테마 적용 (깜빡임 방지) */
+  /* 첫 페인트 전에 테마 적용 (깜빡임 방지)
+     v7: 저장된 선택이 없으면 시스템 설정과 무관하게 기본 dark로 시작.
+         사용자가 토글로 고른 light/dark는 localStorage에 남아 그대로 유지된다. */
   (function () {
     var t = null;
     try { t = localStorage.getItem('jjinmatjip.v1.theme'); } catch (e) {}
     if (t !== 'light' && t !== 'dark') {
-      t = (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
+      t = 'dark';
     }
     document.documentElement.setAttribute('data-theme', t);
     var m = document.getElementById('themeColorMeta');
     if (m) m.setAttribute('content', t === 'dark' ? '#12100E' : '#FBF6EE');
   })();
 </script>
-<script src="./i18n.js?v=6" defer></script>
-<script src="./data.js?v=6" defer></script>
+<script src="./i18n.js?v=7" defer></script>
+<script src="./data.js?v=7" defer></script>
 <script src="./vendor/leaflet.js?v=1.9.4" defer></script>
-<script src="./app.js?v=6" defer></script>
+<script src="./app.js?v=7" defer></script>
 </head>
 <body>
 
@@ -85,9 +87,9 @@
         </select>
         <svg class="glyph chev" aria-hidden="true"><use href="#i-chevron"></use></svg>
       </label>
-      <button class="icon-btn" id="themeBtn" type="button" aria-label="다크 모드로 바꾸기">
-        <svg class="glyph" id="themeIconSun" aria-hidden="true" hidden><use href="#i-sun"></use></svg>
-        <svg class="glyph" id="themeIconMoon" aria-hidden="true"><use href="#i-moon"></use></svg>
+      <button class="icon-btn" id="themeBtn" type="button" aria-label="라이트 모드로 바꾸기">
+        <svg class="glyph" id="themeIconSun" aria-hidden="true"><use href="#i-sun"></use></svg>
+        <svg class="glyph" id="themeIconMoon" aria-hidden="true" hidden><use href="#i-moon"></use></svg>
       </button>
     </div>
   </div>

@@ -5,15 +5,16 @@
        루프 움짤(.mp4)은 선캐시하지 않고 패스스루(설치 속도 보호).
    v4: 무워터마크 대표사진 · 사진 업로드 필수 · 3축 별점 필수 · 태그 간편 리뷰 · OSM 검색.
    v5: 대표사진·앱 자산 ?v=5 캐시 버스팅 · 원일 갈비탕 루프 움짤 추가 · 리뷰 시트 지도 검색 3버튼.
-   v6: ?v=6 캐시 버스팅 · 시트 z-index 격리(지도가 시트 위로 뜨던 버그) · 라이트 대비·터치 타깃 44px. */
-var CACHE_VERSION = 'jjinmatjip-shell-v6';
+   v6: ?v=6 캐시 버스팅 · 시트 z-index 격리(지도가 시트 위로 뜨던 버그) · 라이트 대비·터치 타깃 44px.
+   v7: ?v=7 캐시 버스팅 · 저장된 선택이 없을 때 기본 테마를 다크(dark)로 시작. */
+var CACHE_VERSION = 'jjinmatjip-shell-v7';
 var SHELL_FILES = [
   './',
   './index.html',
-  './styles.css?v=6',
-  './app.js?v=6',
-  './data.js?v=6',
-  './i18n.js?v=6',
+  './styles.css?v=7',
+  './app.js?v=7',
+  './data.js?v=7',
+  './i18n.js?v=7',
   './manifest.json',
   './vendor/leaflet.css?v=1.9.4',
   './vendor/leaflet.js?v=1.9.4',
@@ -22,11 +23,11 @@ var SHELL_FILES = [
   './vendor/images/marker-shadow.png',
   './vendor/images/layers.png',
   './vendor/images/layers-2x.png',
-  /* 대표사진 4곳(4:3 WebP · 장당 32~115KB)만 선캐시. 루프 움짤(mp4)은 선캐시하지 않는다. · v6: ?v=6로 구버전 캐시 우회 */
-  './images/wuchuujin-cover.webp?v=6',
-  './images/wonil-cover.webp?v=6',
-  './images/ilsin-cover.webp?v=6',
-  './images/jjukkumi-cover.webp?v=6',
+  /* 대표사진 4곳(4:3 WebP · 장당 32~115KB)만 선캐시. 루프 움짤(mp4)은 선캐시하지 않는다. · v7: ?v=7로 구버전 캐시 우회 */
+  './images/wuchuujin-cover.webp?v=7',
+  './images/wonil-cover.webp?v=7',
+  './images/ilsin-cover.webp?v=7',
+  './images/jjukkumi-cover.webp?v=7',
   './icons/icon.svg',
   './icons/icon-192.png',
   './icons/icon-512.png',
