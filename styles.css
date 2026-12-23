@@ -15,16 +15,16 @@
   --line-strong: #D7C5AA;
   --text: #221A12;
   --quiet: #665644;
-  --faint: #8B7A66;
-  --key: #C2410C;
+  --faint: #75654F;
+  --key: #B23A0B;
   --key-hover: #9A3412;
   --key-soft: rgba(234, 88, 12, .14);
   --on-key: #FFF8F1;
   --charcoal: #1C1917;
   --on-charcoal: #FBF6EE;
-  --taste: #C2410C;
+  --taste: #B23A0B;
   --service: #0F766E;
-  --hygiene: #4D7C0F;
+  --hygiene: #3F6A0C;
   --on-axis: #FFF8F1;
   --taste-soft: rgba(194, 65, 12, .14);
   --service-soft: rgba(15, 118, 110, .14);
@@ -161,7 +161,7 @@ a { color: inherit; }
 .lang-pill > .glyph { width: 17px; height: 17px; color: var(--quiet); pointer-events: none; }
 .lang-pill select {
   -webkit-appearance: none; appearance: none;
-  border: 0; background: transparent; height: 42px; padding: 0 2px 0 0; margin: 0;
+  border: 0; background: transparent; height: 44px; padding: 0 2px 0 0; margin: 0;
   font-size: 12.5px; font-weight: 800; color: var(--text); cursor: pointer; max-width: 104px;
 }
 .lang-pill select::-ms-expand { display: none; }
@@ -234,7 +234,7 @@ a { color: inherit; }
   background: var(--fill); border-radius: 15px; padding: 4px; min-width: 0;
 }
 .seg button {
-  height: 42px; min-width: 0; padding: 0 2px; border: 0; border-radius: 11px;
+  height: 44px; min-width: 0; padding: 0 2px; border: 0; border-radius: 11px;
   background: transparent; color: var(--quiet); font-size: 12.5px; font-weight: 700;
   white-space: nowrap; cursor: pointer;
 }
@@ -330,17 +330,17 @@ a { color: inherit; }
 .map-naver { background: var(--naver); color: var(--naver-ink); }
 .map-kakao { background: var(--kakao); color: var(--kakao-ink); }
 .map-google { background: var(--google-bg); color: var(--google-ink); border: 1px solid var(--google-line); }
-.map-google .g-mark { color: #4285F4; font-size: 14px; }
+.map-google .g-mark { color: #1967D2; font-size: 14px; }
 html[data-theme="dark"] .map-google .g-mark { color: #8AB4F8; }
 
-/* footer actions */
+/* footer actions — v6: 독일어·일본어 라벨이 길어도 글자가 잘리지 않게 줄바꿈 허용 + 버튼은 줄어들지 않음 */
 .card-foot {
   margin-top: 12px; padding-top: 6px; border-top: 1px solid var(--line);
-  display: flex; align-items: center; justify-content: space-between; gap: 2px;
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 2px 4px;
 }
 .act {
   display: inline-flex; align-items: center; justify-content: center; gap: 4px;
-  flex: 0 1 auto; min-width: 0; height: 44px; padding: 0 6px; border: 0; border-radius: 12px;
+  flex: 0 0 auto; height: 44px; padding: 0 6px; border: 0; border-radius: 12px;
   background: transparent; color: var(--quiet); font-size: 12.5px; font-weight: 800;
   white-space: nowrap; cursor: pointer;
 }
@@ -376,7 +376,7 @@ html[data-theme="dark"] .map-google .g-mark { color: #8AB4F8; }
 .comment-main { display: flex; align-items: flex-start; justify-content: space-between; gap: 6px; }
 .comment-text { padding-top: 6px; font-size: 13px; line-height: 1.5; overflow-wrap: anywhere; }
 .comment-del {
-  flex: none; width: 40px; height: 40px; border: 0; border-radius: 10px;
+  flex: none; width: 44px; height: 44px; border: 0; border-radius: 10px;
   background: transparent; color: var(--faint); display: grid; place-items: center; cursor: pointer;
 }
 .comment-del:hover { color: var(--danger); background: var(--danger-soft); }
@@ -385,7 +385,7 @@ html[data-theme="dark"] .map-google .g-mark { color: #8AB4F8; }
 .comment-confirm { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .comment-confirm > span { font-size: 12.5px; font-weight: 800; color: var(--quiet); }
 .confirm-actions { display: flex; gap: 6px; margin-left: auto; }
-.btn-sm { height: 40px; padding: 0 13px; border-radius: 10px; border: 0; font-size: 12.5px; font-weight: 800; cursor: pointer; white-space: nowrap; }
+.btn-sm { height: 44px; padding: 0 13px; border-radius: 10px; border: 0; font-size: 12.5px; font-weight: 800; cursor: pointer; white-space: nowrap; }
 .btn-danger { background: var(--danger); color: var(--on-danger); }
 .btn-plain { background: var(--card); border: 1px solid var(--line); color: var(--text); }
 .comments-empty { padding: 2px 2px 8px; font-size: 12.5px; line-height: 1.5; color: var(--faint); }
@@ -487,7 +487,7 @@ textarea.inp { min-height: 86px; resize: vertical; }
 
 .cat-pick { display: flex; flex-wrap: wrap; gap: 6px; }
 .cat-opt {
-  height: 42px; padding: 0 14px; border-radius: 999px;
+  height: 44px; padding: 0 14px; border-radius: 999px;
   border: 1.5px solid var(--line); background: var(--card); color: var(--text);
   font-size: 13px; font-weight: 700; cursor: pointer; white-space: nowrap;
 }
@@ -572,7 +572,7 @@ html[data-theme="dark"] .view-seg button[aria-checked="true"] { box-shadow: 0 1p
 .map-count { font-size: 12.5px; font-weight: 700; color: var(--faint); }
 .map-bar-btns { display: flex; gap: 6px; margin-left: auto; }
 .map-tool {
-  display: inline-flex; align-items: center; gap: 5px; height: 40px; padding: 0 12px;
+  display: inline-flex; align-items: center; gap: 5px; height: 44px; padding: 0 12px;
   border-radius: 999px; border: 1px solid var(--line); background: var(--card); color: var(--text);
   font-size: 12.5px; font-weight: 800; white-space: nowrap; cursor: pointer; box-shadow: var(--shadow-soft);
 }
@@ -588,6 +588,9 @@ html[data-theme="dark"] .view-seg button[aria-checked="true"] { box-shadow: 0 1p
   width: 100%; height: 480px;
   height: clamp(420px, calc(100dvh - 220px), 760px);
   background: var(--fill);
+  /* v6: Leaflet 내부 팬/팝업(z-index 400~700)을 지도 상자 안으로 가둔다.
+     이게 없으면 리뷰 시트(z 81)·상단바(40)·FAB(50) 위로 지도/팝업이 그려졌다. */
+  isolation: isolate;
 }
 
 .pick-bar {
@@ -634,7 +637,11 @@ html[data-theme="dark"] .view-seg button[aria-checked="true"] { box-shadow: 0 1p
 .map-canvas .leaflet-control-attribution { background: var(--card); color: var(--faint); font-size: 10px; padding: 1px 6px; border-radius: 0 10px 0 0; }
 .map-canvas .leaflet-control-attribution a { color: var(--quiet); }
 .map-canvas .leaflet-bar { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; box-shadow: var(--shadow-soft); }
-.map-canvas .leaflet-bar a, .map-canvas .leaflet-bar a:hover { width: 40px; height: 40px; line-height: 40px; background: var(--card); color: var(--text); border-bottom-color: var(--line); font-size: 19px; }
+.map-canvas .leaflet-bar a, .map-canvas .leaflet-bar a:hover { width: 44px; height: 44px; line-height: 44px; background: var(--card); color: var(--text); border-bottom-color: var(--line); font-size: 20px; }
+/* v6: Leaflet 기본 링크 색(.leaflet-container a #0078A8)이 지도 버튼 글자색을 덮어쓰지 않게 명시 */
+.map-canvas a.map-naver { color: var(--naver-ink); }
+.map-canvas a.map-kakao { color: var(--kakao-ink); }
+.map-canvas a.map-google { color: var(--google-ink); }
 .map-canvas .leaflet-bar a:hover { background: var(--fill); }
 .map-canvas .leaflet-bar a.leaflet-disabled { background: var(--fill); color: var(--faint); }
 html[data-theme="dark"] .map-canvas .leaflet-tile-pane { filter: invert(0.92) hue-rotate(180deg) brightness(0.95) contrast(0.9); }
@@ -667,7 +674,7 @@ html[data-theme="dark"] .map-canvas .leaflet-tile-pane { filter: invert(0.92) hu
 .jj-popup .leaflet-popup-content { margin: 0; line-height: 1.45; font-size: 13px; }
 .jj-popup .leaflet-popup-tip { background: var(--card); }
 .jj-popup a.leaflet-popup-close-button {
-  top: 7px; right: 7px; width: 34px; height: 34px; padding: 0; z-index: 5;
+  top: 5px; right: 5px; width: 44px; height: 44px; padding: 0; z-index: 5;
   display: grid; place-items: center; border-radius: 999px; background: var(--card); color: var(--quiet);
   font-size: 20px; line-height: 1; box-shadow: 0 1px 3px rgba(0, 0, 0, .18);
 }
@@ -681,11 +688,11 @@ html[data-theme="dark"] .map-canvas .leaflet-tile-pane { filter: invert(0.92) hu
 .jj-pop-axes { display: flex; flex-wrap: wrap; gap: 4px 9px; }
 .jj-pop-memo { font-size: 12.5px; line-height: 1.5; color: var(--quiet); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; overflow-wrap: anywhere; }
 .jj-pop .map-row { margin-top: 2px; gap: 5px; }
-.jj-pop .map-btn { min-height: 40px; font-size: 11.5px; gap: 4px; padding: 0 2px; }
+.jj-pop .map-btn { min-height: 44px; font-size: 11.5px; gap: 4px; padding: 0 2px; }
 .jj-pop .map-btn .glyph { width: 14px; height: 14px; }
 .jj-pop .map-mark { font-size: 12px; }
 .jj-pop-detail {
-  display: inline-flex; align-items: center; justify-content: center; gap: 6px; width: 100%; height: 42px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; width: 100%; height: 44px;
   border: 0; border-radius: 12px; background: var(--charcoal); color: var(--on-charcoal);
   font-size: 13px; font-weight: 800; cursor: pointer;
 }
@@ -698,7 +705,7 @@ html[data-theme="dark"] .map-canvas .leaflet-tile-pane { filter: invert(0.92) hu
 .coord-inp { display: block; min-width: 0; }
 .coord-inp .inp { font-variant-numeric: tabular-nums; }
 .coord-pick {
-  align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; height: 42px; padding: 0 14px;
+  align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; height: 44px; padding: 0 14px;
   border-radius: 999px; border: 1.5px solid var(--line-strong); background: var(--card); color: var(--text);
   font-size: 12.5px; font-weight: 800; cursor: pointer;
 }
@@ -793,7 +800,7 @@ html[data-theme="dark"] .map-canvas .leaflet-tile-pane { filter: invert(0.92) hu
 .mylog-scores { margin-top: 8px; }
 .mylog-memo { margin-top: 8px; font-size: 13.5px; line-height: 1.55; color: var(--text); overflow-wrap: anywhere; }
 .mylog-actions { margin-top: 10px; display: flex; justify-content: flex-end; }
-.mylog-open { min-height: 40px; padding: 0 14px; }
+.mylog-open { min-height: 44px; padding: 0 14px; }
 .mylog-empty { margin-top: 2px; }
 
 /* ---------- [5-S-3] 카드·팝업 "최신 리뷰 날짜" 1줄 ---------- */
@@ -875,7 +882,7 @@ html[data-theme="dark"] .map-canvas .leaflet-tile-pane { filter: invert(0.92) hu
 }
 .photo-preview img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .photo-del {
-  position: absolute; top: 5px; right: 5px; width: 28px; height: 28px; border: 0; border-radius: 999px;
+  position: absolute; top: 4px; right: 4px; width: 44px; height: 44px; border: 0; border-radius: 999px;
   display: grid; place-items: center; background: rgba(20, 14, 8, .72); color: #FFF7ED; cursor: pointer;
 }
 .photo-del .glyph { width: 15px; height: 15px; }
@@ -885,7 +892,7 @@ html[data-theme="dark"] .map-canvas .leaflet-tile-pane { filter: invert(0.92) hu
 .tag-field { gap: 8px; }
 .tag-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .tag-chip {
-  min-height: 36px; padding: 0 12px; border-radius: 999px; border: 1.5px solid var(--line);
+  min-height: 44px; padding: 0 14px; border-radius: 999px; border: 1.5px solid var(--line);
   background: var(--card); color: var(--text); font-size: 12.5px; font-weight: 700;
   cursor: pointer; white-space: nowrap;
   transition: background-color .15s ease, color .15s ease, border-color .15s ease;
@@ -895,7 +902,7 @@ html[data-theme="dark"] .map-canvas .leaflet-tile-pane { filter: invert(0.92) hu
 .memo-tools { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 2px; }
 .memo-tools .btn-sm {
   display: inline-flex; align-items: center; justify-content: center; gap: 5px;
-  white-space: normal; height: auto; min-height: 40px; padding: 8px 12px; line-height: 1.3; text-align: left;
+  white-space: normal; height: auto; min-height: 44px; padding: 8px 12px; line-height: 1.3; text-align: left;
 }
 .memo-tools .glyph { width: 15px; height: 15px; }
 .memo-ai { background: var(--key-soft); color: var(--key); }
@@ -922,7 +929,7 @@ html[data-theme="dark"] .map-canvas .leaflet-tile-pane { filter: invert(0.92) hu
 .map-quick-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; min-width: 0; }
 .map-quick-btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 3px;
-  min-width: 0; min-height: 44px; padding: 4px 3px; border-radius: 11px;
+  min-width: 0; min-height: 44px; padding: 4px 3px; border-radius: 11px; border: 1px solid transparent;
   text-decoration: none; font-size: 11px; font-weight: 800; letter-spacing: -0.02em;
   line-height: 1.15; text-align: center; white-space: normal; overflow-wrap: anywhere;
   cursor: pointer; transition: transform .12s ease, opacity .12s ease;
@@ -931,5 +938,7 @@ html[data-theme="dark"] .map-canvas .leaflet-tile-pane { filter: invert(0.92) hu
 .map-quick-btn .glyph { width: 13px; height: 13px; flex: none; }
 .map-quick-btn .map-mark { font-size: 12px; flex: none; }
 .map-quick-btn > span:last-child { min-width: 0; }
-.map-quick-btn[data-empty="1"] { opacity: .78; }
+/* v6: 빈 입력 상태에서도 글자 대비 4.5:1 이상 유지 — opacity 대신 점선 테두리로만 구분 */
+.map-quick-btn[data-empty="1"] { border-color: rgba(20, 14, 8, .28); border-style: dashed; }
+html[data-theme="dark"] .map-quick-btn[data-empty="1"] { border-color: rgba(255, 238, 216, .32); }
 .map-quick-hint { margin-top: -2px; }

@@ -10,6 +10,7 @@
          · 사진 업로드 필수(최대 3장, 960px 자동 리사이즈) · 키워드 태그 → 문장 자동 완성
    - v5: 대표사진·루프 영상 ?v=5 캐시 버스팅 · 원일가마솥설렁탕 갈비탕 무음 루프 움짤 추가
          · 리뷰 시트 상단 네이버 지도 / 카카오맵 / 구글 지도 검색 버튼 3종
+   - v6: ?v=6 캐시 버스팅 · 터치 타깃 44px · 라이트 대비 상향(4.5:1) · 지도 z-index 격리(isolation)
    ========================================================================== */
 (function () {
   'use strict';
@@ -57,17 +58,17 @@
     ['korean', ['korean', 'bbq', 'barbecue', 'soup', 'gukbap', 'bibimbap', 'galbi', 'naengmyeon', 'seolleongtang', 'samgyeopsal', 'jokbal', 'bossam', 'sundae']]
   ];
 
-  /* 대표사진(로컬 WebP · 4:3 · 최대 800px) — 시드 4곳 실제 촬영 사진만 · v5: ?v=5 캐시 버스팅 */
+  /* 대표사진(로컬 WebP · 4:3 · 최대 800px) — 시드 4곳 실제 촬영 사진만 · v5: ?v=6 캐시 버스팅 */
   var COVERS = {
-    wuchuujin: './images/wuchuujin-cover.webp?v=5',
-    wonil: './images/wonil-cover.webp?v=5',
-    ilsin: './images/ilsin-cover.webp?v=5',
-    jjukkumi: './images/jjukkumi-cover.webp?v=5'
+    wuchuujin: './images/wuchuujin-cover.webp?v=6',
+    wonil: './images/wonil-cover.webp?v=6',
+    ilsin: './images/ilsin-cover.webp?v=6',
+    jjukkumi: './images/jjukkumi-cover.webp?v=6'
   };
   /* 2.2~2.6초 무음 루프 움짤(카드·상세에서만 자동재생, 지도 팝업은 정지 대표사진) · v5: 원일 갈비탕 추가 */
   var LOOPS = {
-    wuchuujin: './images/wuchuujin-loop.mp4?v=5',
-    wonil: './images/wonil-loop.mp4?v=5'
+    wuchuujin: './images/wuchuujin-loop.mp4?v=6',
+    wonil: './images/wonil-loop.mp4?v=6'
   };
   var OSM_TILE_URL = 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png';
   var DEFAULT_CENTER = [36.4, 127.6];
